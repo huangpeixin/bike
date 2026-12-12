@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Bike · 自行车图鉴</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="catalog.js"></script>
+  <script defer src="picks.js"></script>
+  <script defer src="app.js"></script>
+  <script defer src="detail.js"></script>
+</head>
+<body>
+  <header><div class="wrap">
+    <a href="#home" class="logo" aria-label="Bike 首页"><svg viewBox="0 0 44 32"><path fill="#ed382c" fill-rule="evenodd" d="M11 2h20c11 0 11 10 3 14 7 5 1 14-8 14H2zm7 6-1.6 5H27c4 0 5-5 1-5zm-3.5 11L13 24h11c4 0 5-5 1-5z"/></svg>Bike</a>
+    <nav><a href="#home">发现</a><a href="#types">车型分类</a><a href="#brands">品牌索引</a></nav>
+    <form id="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input aria-label="搜索车型" type="search" placeholder="搜索品牌、系列或型号" autocomplete="off"><kbd>/</kbd></form>
+    <a href="#garage" class="garage"><svg viewBox="0 0 24 24"><path d="M3 21V8l9-5 9 5v13H3Zm4 0V11h10v10M7 15h10"/></svg>我的车库</a>
+  </div></header>
+  <main></main>
+  <footer class="wrap">车型数据改编自 <a href="https://github.com/bikeindex/bikebook" target="_blank" rel="noopener">Bike Index · BikeBook</a>　<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>　图片版权归原权利人所有</footer>
+  <dialog></dialog>
+  <output hidden></output>
+</body>
+</html>
