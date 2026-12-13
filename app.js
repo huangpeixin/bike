@@ -7,6 +7,10 @@ const covers = [12421,60995,5234,5196,66975,8708,12666,38770,12181,17525,11134]
 const aliases = {'Trek':'崔克','Giant':'捷安特','Specialized':'闪电','Merida Bikes':'美利达','Brompton Bicycle':'小布 布朗普顿','Cannondale':'佳能戴尔','Bianchi':'比安奇','Pinarello':'皮纳瑞罗','Scott':'斯科特','Canyon bicycles':'峡谷','Colnago':'梅花','Cervélo':'西法利奥','Liv':'丽以芙','Dahon':'大行','Santa Cruz':'圣克鲁兹','Fuji':'富士','Orbea':'奥贝亚','Cube':'立方体'}
 const spinBikes = new Set([6765,60880])
 aliases.SCOTT='斯科特'
+Object.assign(aliases,domesticAliases)
+for(const row of bikes){
+  if(!row[6]&&domesticSpecs[row[5]]?.[3])row[6]=domesticSpecs[row[5]][3]
+}
 const local = new Set([...picks.flat(),12077,12667,12668,12675,133,13648,13672,14013,1490,2315,26561,27651,33413,37630,38713,38727,38750,40430,44304,44315,48901,5197,60758,60928,63223,66168,6830,737,753,7858,882,8993])
 const featured = [...new Set([6765,60880,27658,60995,5234,67097,8708,40671,66975,12638,27675,67030,...local])]
 const indexes = typeof bikes==='undefined'?[]:bikes.map((row,index)=>index)
@@ -14,7 +18,7 @@ const escapeText = value => String(value??'').replace(/[&<>"']/g,letter=>({'&':'
 const normalize = text => text.normalize('NFD').toLowerCase().replace(/[\s\p{M}._/-]/gu,'')
 let keys
 function searchTerms(text){
-  const terms=text.trim().split(/\s+/).map(normalize).filter(Boolean)
+  const terms=text.replace(/(?<!\d)((?:19|20)?\d{2})\s*(?:年款?|款)的?/g,(_,year)=>` ${year.length===2?(Number(year)>90?'19':'20')+year:year} `).trim().split(/\s+/).map(normalize).filter(Boolean)
   const names=Object.entries(aliases).flatMap(([brand,alias])=>[brand,...alias.split(' ')]).map(normalize).sort((left,right)=>right.length-left.length)
   return terms.flatMap(term=>{
     const brand=names.find(name=>term.length>name.length&&(term.startsWith(name)||term.endsWith(name)))
@@ -82,11 +86,11 @@ function resetImages(){
 function photo(index,lazy=true,preview=false){
   const row=bikes[index]
   if(!row[6]) return '<span class="muted">暂无实车图</span>'
-  const original=`https://bikebook.bikeindex.org/${row[6]}`
+  const original=/^(china\/|https:\/\/)/.test(row[6])?row[6]:`https://bikebook.bikeindex.org/${row[6]}`
   const thumb=thumbnails.has(index)?`covers/${index}.webp`:''
   const url=local.has(index)?`photos/${index}.webp`:preview&&thumb?thumb:original
-  const fallback=url===original?thumb:original
-  return `<img class="loading" decoding="async" data-photo="${index}" data-fallback="${escapeText(fallback)}" ${lazy?'data-src':'src'}="${escapeText(url)}">`
+  const fallback=url===original?thumb||domesticSpecs[row[5]]?.[3]||'':original
+  return `<img class="loading" decoding="async" referrerpolicy="no-referrer" data-photo="${index}" data-fallback="${escapeText(fallback===url?'':fallback)}" ${lazy?'data-src':'src'}="${escapeText(url)}">`
 }
 document.addEventListener('load',event=>{
   if(event.target.tagName==='IMG')event.target.classList.remove('loading')
@@ -200,7 +204,7 @@ function cards(results){
   activeBikes=results
   continuous(main.querySelector('.cards'),results,index=>{
     const [cat,brand,series,name,year,id,image,sport,kind,last]=bikes[index]
-    const years=last&&last!==year?`${year}–${last}`:year
+    const years=last&&last!==year?`${year}–${last}`:year||'年款待核'
     const short=name.replace(' - ',' ').replace('Shimano Dura-Ace','Dura-Ace')
     const tint=cardTone(index)
     return `<article class="tone${tint}"><button class="card" data-bike="${index}" aria-label="${escapeText(brand+' '+name+' '+years)}">
@@ -217,7 +221,7 @@ function list(ids,{title='',back='',byType=false,filterable=false}={}){
   const years=new Set()
   if(filterable) for(const index of ids){
     const row=bikes[index]
-    for(let year=row[4];year<=(row[9]||row[4]);year++)years.add(year)
+    if(row[4])for(let year=row[4];year<=(row[9]||row[4]);year++)years.add(year)
   }
   const empty=location.hash==='#garage'?`<a href="#home">去图鉴收集 ${arrow}</a>`:'没有匹配的车型'
   main.innerHTML=`<section class="wrap">
@@ -253,7 +257,7 @@ function directory(ids,cat,brand){
   }
   const entries=[...groups].map(([name,items])=>{
     const withPhoto=brand?sortBikes(items.filter(index=>bikes[index][6])):[]
-    const cover=withPhoto.find(index=>spinBikes.has(index))??withPhoto.find(index=>local.has(index)||thumbnails.has(index))??withPhoto[0]
+    const cover=withPhoto.find(index=>spinBikes.has(index))??withPhoto.find(index=>local.has(index)||thumbnails.has(index)||bikes[index][6].startsWith('china/'))??withPhoto[0]
     const priority=brand?Number(cover!==undefined):Number(!!badges[name])
     const alternate=withPhoto.filter(index=>index!==cover).slice(0,2)
     return {name,items,cover,priority,alternate}
@@ -315,8 +319,14 @@ function renderRoute(reset){
     }
     search.value=cat
     const query=searchTerms(cat)
-    keys??=bikes.map(([cat,brand,series,name,year,,photo,sport,kind,last])=>normalize([brand,aliases[brand]||'',name,series,types[cat],year,last,sport,kind].join(' ')))
-    const matches=query.length?indexes.filter(index=>query.every(term=>keys[index].includes(term))):[]
+    keys??=bikes.map(([cat,brand,series,name,year,id,photo,sport,kind,last])=>{
+      const facts=domesticSpecs[id]?.[2].filter(([label])=>!['发布年份','当年参考价','资料说明'].includes(label)).map(([,value])=>value)
+      return normalize([brand,aliases[brand]||'',name,series,types[cat],year,last,sport,kind,facts?.join('|')].join('|'))
+    })
+    const matches=query.length?indexes.filter(index=>query.every(term=>{
+      const row=bikes[index]
+      return /^(199[89]|20[012]\d)$/.test(term)?Number(term)>=row[4]&&Number(term)<=(row[9]||row[4]):keys[index].includes(term)
+    })):[]
     list(sortBikes(matches),{filterable:true})
     const brands=[...new Set(matches.map(index=>bikes[index][1]))].filter(name=>query.every(term=>normalize(name+' '+(aliases[name]||'')).includes(term)))
     if(brands.length){

@@ -40,6 +40,7 @@ function loadSpecs(encoded){
   chunks.set(key,new Response(stream).json())
 }
 async function getSpecs(index){
+  if(bikes[index][5].startsWith('cn:'))return null
   const key=Math.floor(index/250)
   if(!chunks.has(key)){
     if(!requests.has(key))requests.set(key,scriptFile(`data/${key}.js`).finally(()=>requests.delete(key)))
@@ -51,6 +52,10 @@ async function getSpecs(index){
 }
 function describe(index,spec){
   const [cat,brand,series,name,year,id,image,sport,kind,last,official]=bikes[index]
+  const domestic=domesticSpecs[id]
+  const source=domestic?`<small><a class="source" target="_blank" rel="noopener" href="${escapeText(domestic[1])}">${escapeText(domestic[0])}</a></small>`:''
+  const facts=domestic?.[2].map(([label,value])=>field(label,value)).join('')
+  if(!spec)return `<dl>${field('系列',series)}${field('年款',year||'待核')}${field('车型',sport)}${facts}</dl>${source}`
   const {frame,groupset,brakes=[],drivetrain=[],suspension,wheels=[],motors,sizes,colors,parts,gearing}=spec
   const material=frame?.material_detail||translate(frame?.material)
   const group=[groupset?.manufacturer,groupset?.series,groupset?.electronic?'电子变速':''].filter(Boolean).join(' ')
@@ -74,6 +79,7 @@ function describe(index,spec){
     ${geometry?`<h3>车架几何（mm）</h3><dl>${geometry}</dl>`:''}
     ${parts.length?`<h3>零件清单</h3><dl>${parts.map(([key,value])=>field(translate(key),value)).join('')}</dl>`:''}
     <p>${escapeText(spec.description||blurbs[cat])}</p>
+    ${domestic?`<h3>国内版本参考</h3><dl>${facts}</dl>${source}<br>`:''}
     <small>数据改编自 <a class="source" target="_blank" rel="noopener" href="https://github.com/bikeindex/bikebook/blob/4ef5189d7f3a5be8f92c486dec4a2da1ca5f631b/vehicle_models/${escapeText(id)}.json">Bike Index · BikeBook</a> · <a class="source" target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></small>`
 }
 function setupViews(index,visual,hint){
@@ -251,7 +257,7 @@ async function openBike(index){
     ${hasViews?`<div class="tabs"><button aria-pressed="true">实车</button><button data-turn aria-pressed="false">360°</button>${index===6765?'<button aria-pressed="false">细节</button>':''}</div>
     <div class="turnbar" hidden><input type="range" min="0" step="1" aria-label="切换角度"></div>`:''}
     <p class="muted"></p></div>
-    <div class="identity"><small>${types[cat]}　/　${year}</small><h2>${escapeText(name)}</h2></div>
+    <div class="identity"><small>${types[cat]}　/　${year||'年款待核'}</small><h2>${escapeText(name)}</h2></div>
     <section class="info" id="specs">正在读取档案…</section>${serial(index)}</div></div>`
   if(!dialog.open)dialog.showModal()
   else dialog.querySelector('.close').focus({preventScroll:true})
