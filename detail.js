@@ -21,7 +21,6 @@ const translate=value=>translations[value]||value
 const unique=items=>[...new Set(items.filter(Boolean))].join(' / ')
 const field=(name,value)=>value?`<dt>${escapeText(name)}</dt><dd>${escapeText(value)}</dd>`:''
 const chunks=new Map()
-let disposeViewer
 let current
 function scriptFile(src){
   return new Promise((resolve,reject)=>{
@@ -72,17 +71,103 @@ function describe(index,spec){
     ${spec.description?`<details><summary>原文介绍</summary>${escapeText(spec.description)}</details>`:''}
     <a class="source" target="_blank" rel="noopener" href="https://github.com/bikeindex/bikebook/blob/4ef5189d7f3a5be8f92c486dec4a2da1ca5f631b/vehicle_models/${escapeText(id)}.json">BikeBook 原始档案 ↗</a>`
 }
-function stopViewer(){
-  disposeViewer?.()
-  disposeViewer=null
+function setupViews(index,visual,hint){
+  const original=visual.innerHTML
+  const [real,turn,details]=dialog.querySelectorAll('.tabs button')
+  const bar=dialog.querySelector('.turnbar')
+  const slider=bar.querySelector('input')
+  const canvas=document.createElement('canvas')
+  canvas.setAttribute('role','img')
+  canvas.width=1200
+  canvas.height=735
+  const context=canvas.getContext('2d')
+  const positions=['传动侧','右前方','正前方','左前方','非传动侧','左后方','正后方','右后方']
+  const source=[`photos/${index}.webp`]
+  const bmc=slot=>['angles/bmc.png',2,slot]
+  const tarmac=slot=>['angles/tarmac.png',3,slot]
+  const frames=index===6765?
+    [source,['angles/bmc-2.jpg'],bmc(0),bmc(1),['angles/bmc-side.png',2,2],bmc(2),bmc(3),['angles/bmc-3.jpg']]:
+    [source,tarmac(0),tarmac(1),tarmac(2),tarmac(3),tarmac(6),tarmac(7),tarmac(8)]
+  const closeups=[['angles/bmc-4.jpg'],['angles/bmc-5.jpg']]
+  const cache=new Map()
+  let sequence=frames
+  let position=0
+  let revision=0
+  function load(path){
+    if(!cache.has(path)){
+      const image=new Image()
+      image.src=path
+      cache.set(path,image.decode().then(()=>image))
+    }
+    return cache.get(path)
+  }
+  async function show(next){
+    const version=++revision
+    position=(next+sequence.length)%sequence.length
+    slider.value=position
+    const [path,columns=1,slot=0]=sequence[position]
+    const label=sequence===frames?positions[position]:['车头与前叉','上管与水壶架'][position]
+    const text=`${label} · ${columns===1?'实车图':'AI 合成，仅供参考'}`
+    hint.textContent='正在加载…'
+    try{
+      const image=await load(path)
+      if(version!==revision||!canvas.isConnected)return
+      const width=image.naturalWidth/columns
+      const height=image.naturalHeight/columns
+      const scale=Math.min(canvas.width/width,canvas.height/height)
+      context.clearRect(0,0,canvas.width,canvas.height)
+      context.drawImage(image,slot%columns*width,Math.floor(slot/columns)*height,width,height,
+        (canvas.width-width*scale)/2,(canvas.height-height*scale)/2,width*scale,height*scale)
+      hint.textContent=text
+      canvas.setAttribute('aria-label',text)
+    }catch{
+      cache.delete(path)
+      if(version===revision)hint.textContent='图片加载失败，滑动重试'
+    }
+  }
+  function select(tab){
+    revision++
+    for(const button of [real,turn,details].filter(Boolean))button.ariaPressed=String(button===tab)
+    visual.classList.toggle('turning',tab!==real)
+    bar.hidden=tab===real
+    if(tab===real){
+      visual.innerHTML=original
+      hint.textContent='点击图片放大'
+      return
+    }
+    sequence=tab===turn?frames:closeups
+    slider.max=sequence.length-1
+    visual.replaceChildren(canvas)
+    show(tab===turn?1:0)
+    sequence.forEach(([path])=>load(path).catch(()=>{}))
+  }
+  real.onclick=()=>select(real)
+  turn.onclick=()=>select(turn)
+  if(details)details.onclick=()=>select(details)
+  slider.oninput=()=>show(Number(slider.value))
+  bar.firstElementChild.onclick=()=>show(position-1)
+  bar.lastElementChild.onclick=()=>show(position+1)
+  let start
+  canvas.onpointerdown=event=>{
+    canvas.setPointerCapture(event.pointerId)
+    start={left:event.clientX,position}
+  }
+  canvas.onpointermove=event=>{
+    if(!start||!canvas.hasPointerCapture(event.pointerId))return
+    const steps=Math.round((event.clientX-start.left)/(canvas.clientWidth/sequence.length))
+    const next=(start.position+steps%sequence.length+sequence.length)%sequence.length
+    if(next!==position)show(next)
+  }
+  canvas.onlostpointercapture=()=>start=null
 }
 async function openBike(index){
   current=index
   const [cat,brand,series,name,year,id,image,sport,kind]=bikes[index]
-  const canModel=kind==='bike'&&![8,10].includes(cat)
+  const hasViews=spinBikes.has(index)
   dialog.innerHTML=`<button class="close" aria-label="关闭">×</button><div class="detail">
     <div class="media"><div class="visual">${photo(index,false)}</div>
-    <div class="tabs"><button aria-pressed="true">实车图</button>${canModel?'<button aria-pressed="false" disabled>3D 结构</button>':''}</div>
+    ${hasViews?`<div class="tabs"><button aria-pressed="true">实车图</button><button data-turn aria-pressed="false">360° 看车</button>${index===6765?'<button aria-pressed="false">细节</button>':''}</div>
+    <div class="turnbar" hidden><button aria-label="上一张">${arrow}</button><input type="range" min="0" step="1" aria-label="切换角度"><button aria-label="下一张">${arrow}</button></div>`:''}
     <p class="muted">${image?'点击图片放大':''}</p></div>
     <div class="info"><small>${types[cat]}　/　${escapeText(brand)}　/　${year}</small><h2>${escapeText(name)}</h2><div id="specs">正在读取档案…</div></div></div>`
   dialog.showModal()
@@ -90,6 +175,7 @@ async function openBike(index){
   dialog.querySelector('.close').onclick=()=>dialog.close()
   const visual=dialog.querySelector('.visual')
   const hint=dialog.querySelector('.media p')
+  if(hasViews)setupViews(index,visual,hint)
   visual.onclick=event=>{
     if(event.target.tagName!=='IMG') return
     const large=document.createElement('button')
@@ -104,33 +190,9 @@ async function openBike(index){
     const spec=await getSpecs(index)
     if(current!==index)return
     body.innerHTML=describe(index,spec)
-    if(!canModel)return
-    const [real,model]=dialog.querySelectorAll('.tabs button')
-    model.disabled=false
-    real.onclick=()=>{
-      stopViewer()
-      visual.innerHTML=photo(index,false)
-      hint.textContent=image?'点击图片放大':''
-      real.ariaPressed='true'
-      model.ariaPressed='false'
-    }
-    model.onclick=async()=>{
-      if(model.ariaPressed==='true')return
-      real.ariaPressed='false'
-      model.ariaPressed='true'
-      visual.textContent='正在加载…'
-      hint.textContent='拖动旋转 · 滚轮缩放 · 结构示意，非原厂模型'
-      try{
-        if(!window.drawBike)await scriptFile('viewer.bundle.js')
-        if(!dialog.open||current!==index||model.ariaPressed!=='true')return
-        disposeViewer=window.drawBike(visual,cat,spec,index)
-      }catch{
-        visual.textContent='3D 加载失败，请检查浏览器 WebGL 支持'
-      }
-    }
   }catch{
     body.innerHTML=saveButton(index,true)+'参数读取失败，请使用新版浏览器并保留完整的数据目录。'
   }
 }
-dialog.onclose=()=>{current=null;stopViewer()}
+dialog.onclose=()=>{current=null}
 dialog.onclick=event=>{if(event.target===dialog)dialog.close()}
