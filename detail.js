@@ -295,7 +295,7 @@ dialog.ontouchstart=event=>{
   }
   dialog.querySelector('.zoom')?.beginTouch(event)
   const faces=event.target.closest('.faces:not(.outgoing)')
-  if(!faces||event.touches.length!==1||event.target.closest('.turning,.turnbar,button,.zoom,a'))return
+  if(!faces||event.touches.length!==1||event.target.closest('.turning,.turnbar,button:not(.flip-title),.zoom,a'))return
   const body=event.target.closest('.cardbody')
   gesture={faces,start:event.touches[0],top:!body||body.scrollTop<=1,bottom:!body||body.scrollTop+body.clientHeight>=body.scrollHeight-1,drag:0}
 }
@@ -354,13 +354,14 @@ function setupFlip(){
   const faces=dialog.querySelector('.faces')
   const front=faces.querySelector('.front')
   const back=faces.querySelector('.back')
-  for(const button of faces.querySelectorAll('.flip')){
+  for(const button of faces.querySelectorAll('.flip,.flip-title,.return-front')){
     button.onclick=()=>{
       const flipped=faces.classList.toggle('flipped')
       front.inert=flipped
       back.inert=!flipped
       const active=flipped?back:front
-      active.querySelector('.flip').focus({preventScroll:true})
+      if(flipped)back.querySelector('.cardbody').scrollTop=0
+      active.querySelector(button.matches('.flip')?'.flip':'.flip-title').focus({preventScroll:true})
       front.querySelector('.visual').refreshView?.()
     }
   }
@@ -375,7 +376,7 @@ function openBike(index,step=1){
   const hasViews=spinBikes.has(index)
   dialog.className=`tone${cardTone(index)}`
   dialog.setAttribute('aria-label',`${brand} ${name}`)
-  const identity=`<div class="identity"><h2>${escapeText(name)}</h2></div>`
+  const identity=action=>`<div class="identity"><h2><button class="flip-title" aria-label="${escapeText(name)}，${action}">${escapeText(name)}</button></h2></div>`
   const explore=series&&(!filters.series||filters.line||filters.year||filters.query)&&ranked?.some(other=>other!==index&&records[other][1]===brand&&records[other][2]===series)
   dialog.innerHTML=`<div class="faces">
     <div class="detail front">${cardHeader(index,'配置')}
@@ -384,10 +385,11 @@ function openBike(index,step=1){
     ${hasViews?`<button data-turn aria-pressed="false" aria-label="查看 3D 模型">3D</button>
     <div class="turnbar" hidden><button type="button" aria-label="自动旋转">▶</button><button aria-label="重置视角">↺</button></div>`:''}
     <p class="muted"></p></div>
-    ${identity}<div class="cardfoot">${serial(index)}${explore?'<button data-all-series>完整系列 ›</button>':''}</div></div></div>
+    ${identity('查看配置')}<div class="cardfoot">${serial(index)}${explore?'<button data-all-series>完整系列 ›</button>':''}</div></div></div>
     <div class="detail back" inert>${cardHeader(index,'正面')}
-    <div class="cardbody">${identity}
-    <section class="info" id="specs"><div class="placeholder" aria-busy="true"></div></section></div></div></div>`
+    <div class="cardbody">${identity('查看正面')}
+    <section class="info" id="specs"><div class="placeholder" aria-busy="true"></div></section>
+    <button class="return-front">返回正面</button></div></div></div>`
   setupFlip()
   if(flipped)dialog.querySelector('.front .flip').click()
   if(!dialog.open)dialog.showModal()

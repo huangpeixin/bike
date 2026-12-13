@@ -20,6 +20,7 @@ header .filters button{height:42px;padding:0 4px;color:var(--sub);font-size:14px
 .choice-actions{display:flex;gap:12px;padding-top:14px}
 .choice-actions button{height:46px;border-radius:12px;background:#f2f5f9;flex:1}
 .choice-actions [data-apply]{background:var(--foil);color:white;font-weight:600;flex:2}
+.choice-actions button:disabled,#refine:disabled{opacity:.4;cursor:default}
 #refine{flex:none;margin-left:auto;display:flex;align-items:center;gap:6px}
 #refine svg{width:17px}
 #brand:after{content:"";display:inline-block;width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-3px) rotate(45deg);margin-left:9px}
@@ -153,6 +154,9 @@ dialog:not(.comparison){height:min(86dvh,126vw,616px);border-radius:20px}
 .front .visual{height:100%;aspect-ratio:auto}
 .front .identity{padding:2% 5% 4%;flex:none}
 .front .identity h2{font-size:clamp(24px,7vw,35px);letter-spacing:-.04em}
+.flip-title{display:block;width:100%;text-align:inherit;letter-spacing:inherit;text-wrap:balance;overflow-wrap:anywhere}
+.flip-title:active{opacity:.7}
+.return-front{display:block;width:90%;min-height:48px;margin:0 auto 10px;border-top:1px solid var(--line);color:var(--foil);font-size:14px}
 .front .cardfoot{padding:0 5% 2%;min-height:36px;justify-content:space-between;color:var(--ink)}
 .cardfoot .serial{padding:0;width:auto;border:0;font-size:12px}
 .cardfoot button{min-height:36px;font-size:13px}

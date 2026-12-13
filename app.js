@@ -25,6 +25,7 @@ function prepareSearch(){
   else setTimeout(prepareSearch,20)
 }
 function searchTerms(text){
+  text=text.replace(/瑞克多(?:\s*reacto)?/gi,' REACTO ')
   const terms=text.normalize('NFKC').replace(/的(?=\s*\d{2,4}(?:年|款))/g,' ').replace(/(?<!\d)((?:19|20)?\d{2})\s*(?:年款?|款)的?/g,(_,year)=>` ${year.length===2?(Number(year)>90?'19':'20')+year:year} `).replace(/^(20[012]\d)(?=[a-z\u4e00-\u9fff])/i,'$1 ').trim().split(/\s+/).map(normalize).filter(Boolean)
   const names=Object.entries(aliases).flatMap(([brand,alias])=>[brand,...alias.split(' ')]).map(normalize).sort((left,right)=>right.length-left.length)
   return terms.flatMap(term=>{
@@ -381,7 +382,7 @@ function renderRoute(reset){
   if(previousFilters.brand!==filters.brand||previousFilters.series!==filters.series||previousFilters.query!==filters.query||filters.picker)comparison=null
   if(filters.picker==='series')Object.assign(filters,{picker:'',series:''})
   const {cat,brand,series,query='',picker,year,saved}=filters
-  updateFacets()
+  updateFacets([])
   if(reset){
     dialog.close()
     choices.close()
@@ -402,7 +403,6 @@ function renderRoute(reset){
   if(!initial)main.innerHTML=''
   resetImages()
   if(!ranked){
-    facetOptions.year[1]=allYears
     if(route==='#home'){
       if(!initial)main.innerHTML='<section class="wrap"><div class="cards"></div></section>'
       album()
@@ -416,21 +416,17 @@ function renderRoute(reset){
   if(terms.length)indexRows(records.length)
   const matches=ranked.filter(index=>{
     const row=records[index]
-    if(!matchesType(index,cat)||!matchesFacets(index)||saved&&!garage.has(row[5]))return false
+    if(!matchesType(index,cat)||saved&&!garage.has(row[5]))return false
     if(picker!=='brand'&&brand&&brand!==row[1])return false
     if(!picker&&series&&series!==row[2])return false
     const inYear=value=>Number(value)>=row[4]&&Number(value)<=(row[9]||row[4])
     return terms.every(term=>yearTerm.test(term)?inYear(term):keys[index].includes(term))
   })
   const result=searchMatches(matches,terms)
-  const years=new Set()
-  const ids=result.ids.filter(index=>{
-    const row=records[index]
-    if(row[4])for(let date=row[4];date<=(row[9]||row[4]);date++)years.add(date)
-    return !year||Number(year)>=row[4]&&Number(year)<=(row[9]||row[4])
-  })
-  if(year&&/^\d{4}$/.test(year))years.add(Number(year))
-  facetOptions.year[1]=[...years].sort((left,right)=>right-left)
+  const inSeries=series&&brand||!saved&&result.series&&result.ids.length>1
+  const lines=inSeries?seriesLines(result.ids.sort(yearOrder)):null
+  updateFacets(lines?.get(filters.line)||result.ids)
+  const ids=result.ids.filter(index=>matchesFacets(index,filters))
   if(picker)return directory(ids)
   const empty=saved&&!garage.size?'车库还没有收藏':'没有匹配的车型'
   main.innerHTML=`<section class="wrap"><div class="cards"></div><div class="empty" ${ids.length?'hidden':''}>${empty}<br><a href="#home">查看全部</a></div></section>`
@@ -440,9 +436,9 @@ function renderRoute(reset){
   }else if(!ids.length&&query&&(brand||cat||year||saved||filters.material||filters.power||filters.use)){
     main.querySelector('.empty a').outerHTML=`<a href="#search/${encodeURIComponent(query)}">在全部车中查找</a>`
   }
-  if(series&&brand||!saved&&result.series&&ids.length>1){
+  if(inSeries){
     if(!ids.length)comparison=null
-    const line=seriesOverview(ids.sort(yearOrder))
+    const line=seriesOverview(ids,lines)
     cards(line||ids,null,true)
     updateComparison()
   }
@@ -551,6 +547,7 @@ async function completeAlbum(){
     setTimeout(prepareSearch,100)
     const groups=route==='#home'&&groupSeries(ranked)
     if(groups&&albumGroups?.every(([index],offset)=>groups[offset][0]===index)){
+      updateFacets(ranked)
       albumGroups.splice(0,albumGroups.length,...groups)
       observer.observe(main.querySelector('.cards').lastElementChild)
     }else render(false)

@@ -17,17 +17,38 @@ const facets=document.querySelector('#facets')
 const choices=document.querySelector('#choices')
 const options=choices.querySelector('.options')
 const facetKeys=Object.keys(facetOptions)
+let facetRows=[]
 let draft={}
+let available={}
 facets.innerHTML=facetKeys.map(key=>`<button data-key="${key}"></button>`).join('')
 refine.onclick=()=>{
   draft=Object.fromEntries(facetKeys.map(key=>[key,filters[key]||'']))
+  updateOptions()
   choices.showModal()
   openChoices(facetKeys.find(key=>draft[key])||'year')
 }
+function updateOptions(){
+  available=Object.fromEntries(facetKeys.map(key=>[key,new Set()]))
+  let hasResults=false
+  for(const index of facetRows){
+    const row=records[index]
+    const code=attributes[index]
+    if(matchesFacets(index,draft))hasResults=true
+    if(row[4]&&matchesFacets(index,draft,'year')){
+      for(let year=row[4];year<=lastYear(index);year++)available.year.add(year)
+    }
+    const power=Math.floor(code/10)
+    if(power&&matchesFacets(index,draft,'power'))available.power.add(String(power))
+    if(code%10&&matchesFacets(index,draft,'material'))available.material.add(String(code%10))
+    if(uses[row[7]]&&matchesFacets(index,draft,'use'))available.use.add(row[7])
+  }
+  choices.querySelector('[data-apply]').disabled=!hasResults&&facetKeys.some(key=>draft[key])
+}
 function openChoices(key){
-  const changed=facetKeys.some(field=>field!=='year'&&draft[field]!==(filters[field]||''))
-  const values=key==='year'&&changed?allYears:facetOptions[key][1]
-  const entries=key==='year'?values.map(year=>[String(year),year]):Object.entries(values).filter(([,name])=>name)
+  if(!available[key].size&&!draft[key])key=facetKeys.find(field=>available[field].size||draft[field])||'year'
+  const values=facetOptions[key][1]
+  const entries=key==='year'?values.filter(year=>available.year.has(year)).map(year=>[String(year),year]):
+    Object.entries(values).filter(([value,name])=>name&&available[key].has(value))
   choices.dataset.field=key
   updateDraft()
   options.innerHTML=[['','不限'],...entries].map(([value,name])=>
@@ -44,6 +65,7 @@ choices.onclick=event=>{
   if(button.dataset.key)return openChoices(button.dataset.key)
   if(button.hasAttribute('data-reset')){
     for(const key of facetKeys)draft[key]=''
+    updateOptions()
     return openChoices(choices.dataset.field)
   }
   if(button.hasAttribute('data-apply')){
@@ -51,6 +73,7 @@ choices.onclick=event=>{
     changeFilters(draft,header.dataset.mode!=='browse')
   }else if(button.hasAttribute('data-value')){
     draft[choices.dataset.field]=button.dataset.value
+    updateOptions()
     for(const option of options.children)option.ariaPressed=String(option===button)
     updateDraft()
   }
@@ -62,18 +85,20 @@ options.onkeydown=event=>{
   event.preventDefault()
   options.children[[...options.children].indexOf(event.target)+step]?.focus()
 }
-function updateFacets(){
+function updateFacets(rows){
+  facetRows=rows
   const count=facetKeys.filter(key=>filters[key]).length
   refine.dataset.count=count||''
   refine.querySelector('span').textContent=count?`筛选 ${count}`:'筛选'
   refine.classList.toggle('active',!!count)
-  refine.disabled=!!filters.picker
+  refine.disabled=!!filters.picker||!rows.length&&!count
 }
 function updateDraft(){
   for(const button of facets.querySelectorAll('[data-key]')){
     const key=button.dataset.key
     const [label,values]=facetOptions[key]
     const selected=key==='year'?draft.year:values[draft[key]]
+    button.hidden=!available[key].size&&!draft[key]&&key!==choices.dataset.field
     button.ariaPressed=String(key===choices.dataset.field)
     button.textContent=selected||label
     button.classList.toggle('active',!!selected)
@@ -95,11 +120,13 @@ function matchesType(index,cat){
     default:return false
   }
 }
-function matchesFacets(index){
+function matchesFacets(index,selection,except){
   const code=attributes[index]
-  return (!filters.power||Math.floor(code/10)===Number(filters.power))&&
-    (!filters.material||code%10===Number(filters.material))&&
-    (!filters.use||records[index][7]===filters.use)
+  const {year,power,material,use}=selection
+  return (except==='year'||!year||records[index][4]&&records[index][4]<=Number(year)&&lastYear(index)>=Number(year))&&
+    (except==='power'||!power||Math.floor(code/10)===Number(power))&&
+    (except==='material'||!material||code%10===Number(material))&&
+    (except==='use'||!use||records[index][7]===use)
 }
 const yearTerm=/^(199[89]|20[012]\d)$/
 const lookup=[]
@@ -169,6 +196,7 @@ function spanYears(items){
   const dates=items.map(index=>records[index][4]).filter(Boolean)
   if(!dates.length)return ''
   const first=Math.min(...dates),last=seriesYear(items)
+  if(last>first+1&&items.every(index=>lastYear(index)===records[index][4]&&[first,last].includes(lastYear(index))))return `${first}、${last}`
   return first===last?String(first):`${first}–${last}`
 }
 function seriesLines(items){
@@ -193,10 +221,14 @@ function seriesLines(items){
   }
   return new Map()
 }
-function seriesOverview(items){
+function seriesOverview(items,lines){
   if(!items.length)return
-  const lines=seriesLines(items)
-  const showLines=lines.size>1
+  for(const [label,group] of lines){
+    const matches=group.filter(index=>matchesFacets(index,filters))
+    if(matches.length)lines.set(label,matches)
+    else lines.delete(label)
+  }
+  const showLines=lines.size>1||lines.has(filters.line)
   const labels=[...lines.keys()]
   if(labels.every(line=>/^SL\d+$/.test(line)||line==='其他款')){
     labels.sort((left,right)=>(Number(right.slice(2))||0)-(Number(left.slice(2))||0))
