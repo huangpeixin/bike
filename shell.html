@@ -18,7 +18,7 @@
     <form id="search" hidden><input aria-label="搜索车型" type="search" placeholder="品牌、系列或型号" autocomplete="off" enterkeyhint="search"><button type="button">取消</button></form>
     <div class="filters">
       <button id="brand" aria-label="品牌">品牌</button>
-      <button id="series" aria-label="系列" hidden>系列</button>
+      <button id="series" aria-label="返回系列列表" hidden></button>
       <select aria-label="年份"><option value="">年份</option></select>
     </div>
   </div></header>
@@ -27,6 +27,7 @@
   <output hidden></output>
   <script>
     const firstCards={{firstCards}}
+    const firstSeries={{firstSeries}}
     const firstImages=Object.fromEntries([...document.querySelectorAll('[data-first] [data-photo]')].map(image=>[image.dataset.photo,image.src]))
     const allYears={{allYears}}
     {{scripts}}

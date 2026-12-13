@@ -16,6 +16,24 @@ function saveButton(index){
 function firstPhoto(index,src){
   return `<img data-photo="${index}" src="${src}" data-fallback="photos/${index}.webp">`
 }
+function groupSeries(ids){
+  const groups=new Map()
+  for(const index of ids){
+    const row=records[index]
+    const key=row[1]+'\0'+row[2]
+    if(!groups.has(key))groups.set(key,[])
+    groups.get(key).push(index)
+  }
+  return [...groups.values()]
+}
+function seriesMarkup(index,picture,count,alternates=[]){
+  const [,brand,series]=records[index]
+  return `<article class="tone${cardTone(index)}"><button class="card" data-series="${index}" aria-label="${escapeText(brand+' '+series)} ${count} 款">
+    <span class="mark">${badge(brand)}</span>
+    <span class="image" data-alternate="${alternates.join(',')}">${picture}</span>
+    <span class="caption"><small>${count} 款${spinBikes.has(index)?'<em>360°</em>':''}</small><strong>${escapeText(series)}</strong></span>
+    </button></article>`
+}
 function cardMarkup(index,picture){
   const [cat,brand,series,name,year,id,image,sport,kind,last]=records[index]
   const years=last&&last!==year?`${year}–${last}`:year||'年款待核'

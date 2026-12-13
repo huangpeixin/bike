@@ -10,11 +10,11 @@ const field=(name,value)=>value?`<dt>${escapeText(name)}</dt><dd>${escapeText(va
 const chunks=new Map()
 const requests=new Map()
 let current
-function scriptFile(src,ordered=false){
+function scriptFile(src,ordered=false,priority='high'){
   return new Promise((resolve,reject)=>{
     const script=document.createElement('script')
     script.async=!ordered
-    script.fetchPriority=ordered?'auto':'high'
+    script.fetchPriority=ordered?'auto':priority
     script.src=src
     script.onload=resolve
     script.onerror=reject
@@ -27,17 +27,47 @@ function loadSpecs(encoded){
   const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
   chunks.set(key,new Response(stream).json())
 }
-async function getSpecs(index){
+async function getSpecs(index,priority){
   if(records[index][5].startsWith('cn:'))return null
   const key=Math.floor(index/250)
   if(!chunks.has(key)){
-    if(!requests.has(key))requests.set(key,scriptFile(`data/${key}.js`).finally(()=>requests.delete(key)))
+    if(!requests.has(key))requests.set(key,scriptFile(`data/${key}.js`,false,priority).finally(()=>requests.delete(key)))
     await requests.get(key)
   }
   if(chunks.size>8) chunks.delete(chunks.keys().next().value)
   try{return (await chunks.get(key))[index%250]}
   catch(error){chunks.delete(key);throw error}
 }
+const warmed=new Map()
+function warmBike(index,specs=true){
+  if(index===undefined||!canPreload())return
+  if(specs&&!requests.size)getSpecs(index,'low').catch(()=>{})
+  if(!records[index][6])return
+  const {url}=photoSource(index,true)
+  if(warmed.has(url))return
+  const image=new Image()
+  image.fetchPriority='low'
+  image.referrerPolicy='no-referrer'
+  image.onerror=()=>warmed.delete(url)
+  image.src=url
+  warmed.set(url,image)
+  if(warmed.size>4)warmed.delete(warmed.keys().next().value)
+}
+let intentTimer
+main.addEventListener('pointerover',event=>{
+  if(event.pointerType!=='mouse')return
+  const card=event.target.closest('.card')
+  if(!card||card.contains(event.relatedTarget))return
+  clearTimeout(intentTimer)
+  intentTimer=setTimeout(()=>{
+    if(!card.isConnected||!card.matches(':hover')||dialog.open||!canPreload())return
+    if(card.dataset.bike)warmBike(Number(card.dataset.bike))
+    else if(ranked&&card.dataset.series){
+      const items=albumGroups.find(group=>group[0]===Number(card.dataset.series))
+      if(items)warmBike(sortBikes([...items]).find(index=>!firstImages[index]),false)
+    }
+  },220)
+})
 function describe(index,spec){
   const [cat,brand,series,name,year,id,image,sport,kind,last,official]=records[index]
   const domestic=regional[id]
@@ -192,7 +222,7 @@ function setupViews(index,visual,hint){
   }
   real.onclick=()=>select(real)
   turn.onclick=()=>select(turn)
-  if(!navigator.connection?.saveData)frames.forEach(prepare)
+  visual.preload=()=>{if(!canvas.isConnected)frames.forEach(prepare)}
   if(details)details.onclick=()=>select(details)
   slider.onpointerdown=()=>autoplay(false)
   slider.oninput=()=>{
@@ -336,7 +366,7 @@ function showSeries(index){
       target.src=target.dataset.src
       delete target.dataset.src
     }
-  },{root:strip,rootMargin:'0px 110px'})
+  },{root:strip,rootMargin:canPreload()?'0px 110px':'0px'})
   for(const image of strip.querySelectorAll('img[data-src]'))relatedImages.observe(image)
   strip.onclick=event=>{
     const button=event.target.closest('[data-related]')
@@ -346,7 +376,7 @@ function showSeries(index){
 function selectRelated(index){
   if(index===undefined||current===index)return
   history.replaceState({bike:index,related:true},'')
-  openBike(index)
+  openBike(index,related.indexOf(index)<related.indexOf(current)?-1:1)
 }
 function changeBike(direction){
   if(dialog.querySelector('.zoom'))return
@@ -357,7 +387,7 @@ function changeBike(direction){
   const grid=main.querySelector('.cards')
   if(offset>=grid.childElementCount)appendCards()
   history.replaceState({bike:next},'')
-  openBike(next)
+  openBike(next,direction)
   const card=grid.children[offset]
   const rect=card.getBoundingClientRect()
   if(rect.top<0||rect.bottom>innerHeight-54)window.scrollBy(0,rect.top-(innerHeight-rect.height)/2)
@@ -389,7 +419,7 @@ dialog.onkeydown=event=>{
   event.preventDefault()
   changeBike(event.key==='ArrowRight'?1:-1)
 }
-async function openBike(index){
+async function openBike(index,step=1){
   const strip=related.includes(index)&&dialog.querySelector('.related')
   const scrollLeft=strip?.scrollLeft
   current=index
@@ -434,6 +464,14 @@ async function openBike(index){
     const spec=await getSpecs(index)
     if(current!==index)return
     body.innerHTML=describe(index,spec)
+    const image=visual.querySelector('img')
+    if(image)await image.decode().catch(()=>{})
+    setTimeout(()=>{
+      if(!body.isConnected||!dialog.open||!canPreload()||dialog.querySelector('.zoom,.turning'))return
+      const items=history.state?.related?related:activeBikes
+      warmBike(items[items.indexOf(index)+step])
+      visual.preload?.()
+    },450)
   }catch{
     body.innerHTML='<button>参数加载失败，点此重试</button>'
     body.querySelector('button').onclick=()=>openBike(index)

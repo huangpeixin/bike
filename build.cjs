@@ -9,14 +9,16 @@ const compact=(files,loader)=>transformSync(join(files),{loader,minify:true,char
 
 async function build(){
   const data=join(['picks.js','assets.js','catalog.js','china.js','card.js'])
-  const [rows,ids,heart,render]=vm.runInNewContext(`${data}
+  const [rows,firstSeries,heart,render]=vm.runInNewContext(`${data}
     const records=bikes,garage=new Set()
-    ;[bikes,featured.slice(0,36),heart,(index,src)=>cardMarkup(index,firstPhoto(index,src))]`)
+    const groups=groupSeries(new Set([...featured,...bikes.keys()])).slice(0,36)
+    ;[bikes,groups.map(items=>[items[0],items.length]),heart,(index,src,count)=>seriesMarkup(index,firstPhoto(index,src),count)]`)
+  const ids=firstSeries.map(([index])=>index)
   const firstCards=Object.fromEntries(ids.map(index=>[index,rows[index]]))
   const articles=[]
-  for(const index of ids.slice(0,4)){
+  for(const [index,count] of firstSeries.slice(0,4)){
     const bytes=await sharp(`photos/${index}.webp`).resize({width:360,withoutEnlargement:true}).avif({quality:50}).toBuffer()
-    articles.push(render(index,'data:image/avif;base64,'+bytes.toString('base64')))
+    articles.push(render(index,'data:image/avif;base64,'+bytes.toString('base64'),count))
   }
   const years=new Set()
   for(const row of rows){
@@ -24,6 +26,7 @@ async function build(){
   }
   const values={
     heart,
+    firstSeries:JSON.stringify(firstSeries),
     types:['全部','公路','山地','砾石','通勤','电助力','折叠','BMX','儿童','货运','旅行','其他'].map((name,index)=>`<button aria-pressed="${!index}" data-cat="${index?index-1:''}">${name}</button>`).join(''),
     styles:compact(['style.css','album.css'],'css'),
     scripts:compact(['picks.js','assets.js','card.js','app.js','detail.js'],'js'),
