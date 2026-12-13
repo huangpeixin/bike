@@ -88,8 +88,8 @@ dialog::backdrop{background:#101927a6;backdrop-filter:blur(9px)}
 .media{padding:0 4%}
 .visual{width:100%;aspect-ratio:1.48;grid-template:minmax(0,1fr)/minmax(0,1fr);display:grid;place-items:center}
 .identity{padding:4% 5% 6%;background:linear-gradient(transparent,white 28%);overflow-wrap:anywhere}
-.identity small{font-weight:bold;color:var(--ink)}
-.identity h2,.info h2{margin-top:7px;font:italic 900 clamp(23px,6.6vw,32px)/1.06 Arial,sans-serif;letter-spacing:-1px}
+.info h2{margin-top:7px}
+.identity h2,.info h2{font:italic 900 clamp(23px,6.6vw,32px)/1.06 Arial,sans-serif;letter-spacing:-1px}
 .visual img{cursor:zoom-in}
 .media p{text-align:center}
 .info{padding:0 5% 18px;overflow-wrap:anywhere;background:white}

@@ -374,7 +374,7 @@ function openBike(index,step=1){
   const hasViews=spinBikes.has(index)
   dialog.className=`tone${cardTone(index)}`
   dialog.setAttribute('aria-label',`${brand} ${name}`)
-  const identity=`<div class="identity"><small>${types[cat]}　/　${modelYear(index)}</small><h2>${escapeText(name)}</h2></div>`
+  const identity=`<div class="identity"><h2>${escapeText(name)}</h2></div>`
   dialog.innerHTML=`<div class="faces">
     <div class="detail front">${cardHeader(index,'配置')}
     <div class="cardbody">
