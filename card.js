@@ -42,7 +42,7 @@ function popular(ids){
   families.sort((left,right)=>right.rank-left.rank||right.photo-left.photo||right.coverage-left.coverage)
   return families.flatMap(family=>family.items)
 }
-const local = new Set([...picks.flat(),12077,12667,12668,12675,133,13648,13672,14013,1490,2315,26561,27651,33413,37630,38713,38727,38750,40430,44304,44315,48901,5197,60758,60928,60996,63223,66168,6830,737,753,7858,882,8993])
+const local = new Set([...picks.flat(),12077,12667,12668,12675,133,13648,13672,14013,1490,2315,26561,27651,33413,37630,38713,38727,38750,40430,44304,44315,48901,5197,60758,60928,60996,63223,66168,6830,737,753,7858,882,8993,56736,71897])
 const featured = [...new Set([6765,60880,27658,73704,60995,5234,67097,73699,8708,40671,73720,66975,12638,27675,67030,73663,73692,73718,...local])]
 const featuredBrands=['Giant','Xds','Specialized','Trek','Merida Bikes','Pardus','UCC','Camp','Winspace','Trinx','Missile']
 const coverPath=(index,row)=>local.has(index)?`photos/${index}.webp`:row[6]
