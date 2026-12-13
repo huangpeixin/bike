@@ -15,10 +15,11 @@
       <button id="find" aria-label="搜索" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
       <button id="saved" aria-label="我的车库" aria-pressed="false">{{heart}}</button>
     </div>
-    <form id="search" hidden><input aria-label="搜索车型" type="search" placeholder="品牌、系列或型号" autocomplete="off" enterkeyhint="search"><button type="button">取消</button></form>
     <div class="filters">
+      <button id="series" aria-label="返回" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4-8 8 8 8"/></svg></button>
+      <form id="search" hidden><input aria-label="搜索车型" type="search" placeholder="品牌、系列或型号" autocomplete="off" enterkeyhint="search"></form>
       <button id="brand" aria-label="品牌">品牌</button>
-      <button id="series" aria-label="返回系列列表" hidden></button>
+      <div id="page-title" hidden></div>
       <button id="refine" aria-haspopup="dialog" aria-controls="choices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg><span>筛选</span></button>
     </div>
   </div></header>

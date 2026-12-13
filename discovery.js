@@ -48,7 +48,7 @@ choices.onclick=event=>{
   }
   if(button.hasAttribute('data-apply')){
     choices.close()
-    changeFilters(draft)
+    changeFilters(draft,header.dataset.mode!=='browse')
   }else if(button.hasAttribute('data-value')){
     draft[choices.dataset.field]=button.dataset.value
     for(const option of options.children)option.ariaPressed=String(option===button)
@@ -113,14 +113,8 @@ function shortGroup(index){
   const name=groupName(index).replace(/^(Shimano|SRAM|Campagnolo)\s+/i,'')
   return name.length<=22?name:''
 }
-function showBack(label){
-  seriesButton.hidden=false
-  seriesButton.ariaLabel=label
-  seriesButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4-8 8 8 8"/></svg>'
-}
 function brandOverview(brand){
   const label=aliases[brand]?.split(' ')[0]||brand
-  showBack('返回全部品牌')
   brandButton.classList.add('brand-profile')
   brandButton.innerHTML=badge(brand)
   brandButton.ariaLabel=`${label}，切换品牌`
@@ -214,9 +208,14 @@ function seriesOverview(items){
   const restricted=items.length<records.reduce((count,row)=>count+Number(row[1]===brand&&row[2]===series),0)
   const summary=[!restricted&&spanYears(items),`${items.length} 款`].filter(Boolean).join(' · ')
   const brandLink=linkTo({brand,series:'',query:'',year:'',cat:'',material:'',power:'',use:'',saved:''})
-  showBack('返回系列列表')
-  seriesButton.insertAdjacentHTML('afterend',`<div class="overview"><a class="maker" href="${brandLink}">${escapeText(aliases[brand]?.split(' ')[0]||brand)}</a> <strong>${escapeText(series)}</strong><small>${escapeText(summary)}${restricted?'<button data-all-series>完整系列</button>':''}</small></div>${items.length>1||comparison?'<button data-compare>对比</button>':''}`)
-  if(showLines)main.querySelector('.wrap').insertAdjacentHTML('afterbegin',`<div class="lines"><button data-line="" aria-pressed="${!lines.has(filters.line)}">全部</button>${choices}</div>`)
+  const stripMarkup=showLines?`<div class="lines"><button data-line="" aria-pressed="${!lines.has(filters.line)}">全部</button>${choices}</div>`:''
+  const compare=items.length>1||comparison?'<button data-compare>对比</button>':''
+  const maker=`<a class="maker" href="${brandLink}">${escapeText(aliases[brand]?.split(' ')[0]||brand)}</a>`
+  const searching=header.dataset.mode==='search'
+  const compact=!searching&&showLines&&!restricted&&series.length<=20
+  if(compact)pageTitle.insertAdjacentHTML('beforeend',`<small>${maker} · ${escapeText(summary)}</small>`)
+  const info=compact?stripMarkup:`<div>${maker}${searching?`<strong>${escapeText(series)}</strong>`:''} <small>${escapeText(summary)}</small>${restricted?'<button data-all-series>完整系列</button>':''}</div>`
+  main.querySelector('.wrap').insertAdjacentHTML('afterbegin',`<div class="overview">${info}${compare}</div>${compact?'':stripMarkup}`)
   const strip=main.querySelector('.lines')
   if(strip&&filters.line)strip.scrollLeft=strip.querySelector('[aria-pressed=true]').offsetLeft-45
   return showLines?lines.get(filters.line):null
@@ -227,7 +226,7 @@ function fullSeries(index){
 }
 let comparison=null
 function updateComparison(){
-  const button=header.querySelector('[data-compare]')
+  const button=main.querySelector('[data-compare]')
   if(!button)return
   button.textContent=comparison?`取消对比 ${comparison.length}/2`:'对比'
   button.ariaPressed=String(!!comparison)

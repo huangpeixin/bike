@@ -245,7 +245,10 @@ function album(ids,profile){
     const year=snapshot?snapshot[2]:seriesYear(items)
     return seriesMarkup(index,photo(index,true,albumGroups.length>1),count,year,items.slice(1,3).filter(other=>records[other][6]),!!profile)
   })
-  if(profile)brandOverview(profile)
+  if(profile&&header.dataset.mode==='search'){
+    const link=linkTo({brand:profile,query:'',searching:''})
+    main.querySelector('.wrap').insertAdjacentHTML('afterbegin',`<a class="brand-profile result-brand" href="${link}">${badge(profile)}</a>`)
+  }
 }
 function directory(ids){
   const groups=new Map()
@@ -256,7 +259,7 @@ function directory(ids){
   }
   const priority=new Map(featuredBrands.map((name,rank)=>[name,featuredBrands.length-rank]))
   const entries=[...groups.keys()].sort((left,right)=>(priority.get(right)||0)-(priority.get(left)||0)||Number(!!badges[right])-Number(!!badges[left])||groups.get(right).size-groups.get(left).size)
-  main.insertAdjacentHTML('beforeend',`<section class="wrap"><div class="heading"><a href="${linkTo({brand:'',series:'',picker:''})}">全部品牌</a></div>
+  main.insertAdjacentHTML('beforeend',`<section class="wrap"><div class="heading"><a href="${linkTo({brand:'',series:'',picker:'',searching:''})}">全部品牌</a></div>
     <div class="directory brands"></div><p class="empty" hidden>没有匹配项</p></section>`)
   const grid=document.querySelector('.directory')
   function showEntries(){
@@ -279,6 +282,7 @@ const brandButton=document.querySelector('#brand')
 const seriesButton=document.querySelector('#series')
 const savedButton=document.querySelector('#saved')
 const findButton=document.querySelector('#find')
+const pageTitle=document.querySelector('#page-title')
 let filters={}
 let ranked
 let filterDirectory
@@ -293,8 +297,8 @@ function linkTo(change){
 function changeFilters(change,replace=false){
   const hash=linkTo(change)
   if(hash===location.hash)return
-  if(replace)history.replaceState(null,'',hash)
-  else history.pushState(null,'',hash)
+  if(replace)history.replaceState(history.state?.bike!==undefined?null:history.state,'',hash)
+  else history.pushState({from:route},'',hash)
   render()
 }
 function readFilters(){
@@ -310,27 +314,39 @@ function readFilters(){
   if(page==='garage')return {saved:'1'}
   return {cat:cat==='all'?'':cat,brand,series,picker:page==='brands'?'brand':page==='series'?'series':''}
 }
-function toggleSearch(open){
-  if(filters.picker){
-    search.value=''
-    filterDirectory?.()
-    search.focus()
-    return
-  }
-  search.form.hidden=!open
-  findButton.ariaExpanded=String(open)
+function openSearch(){
+  if(search.form.hidden)changeFilters({searching:'1',series:'',line:'',brand:'',saved:''})
   header.classList.remove('away')
-  if(open)search.focus()
-  else if(filters.query)changeFilters({query:''},true)
+  search.focus()
 }
-savedButton.onclick=()=>changeFilters({saved:filters.saved?'':'1',picker:'',series:'',brand:'',year:'',cat:'',query:'',power:'',material:'',use:''})
-findButton.onclick=()=>toggleSearch(search.form.hidden)
-search.form.querySelector('button').onclick=()=>filters.picker?changeFilters({picker:''}):toggleSearch(false)
-brandButton.onclick=()=>changeFilters({picker:filters.picker==='brand'?'':'brand',query:'',series:'',saved:''})
+savedButton.onclick=()=>changeFilters({saved:'1',year:'',cat:'',power:'',material:'',use:''})
+findButton.onclick=openSearch
+brandButton.onclick=()=>changeFilters({picker:'brand'})
 seriesButton.onclick=()=>{
-  if(brandButton.classList.contains('brand-profile'))return changeFilters({brand:'',query:'',line:''})
-  if(history.state?.fromAlbum)return history.back()
-  changeFilters({series:'',line:'',query:''})
+  clearTimeout(searchTimer)
+  if(history.state?.fromAlbum||history.state?.from)return history.back()
+  if(filters.picker)return changeFilters({picker:''})
+  if(filters.series)return changeFilters({series:'',query:''})
+  changeFilters({brand:'',query:'',searching:'',line:'',saved:''})
+}
+function renderHeader(){
+  const {picker,query,searching,brand,series,saved}=filters
+  const mode=picker||searching||query&&!series?'search':saved||brand||series?'detail':'browse'
+  header.dataset.mode=mode
+  header.classList.remove('away')
+  seriesButton.hidden=mode==='browse'
+  brandButton.hidden=mode==='search'||!!series||!!saved
+  brandButton.classList.remove('brand-profile')
+  brandButton.textContent='品牌'
+  brandButton.ariaLabel='品牌'
+  if(brand&&!brandButton.hidden)brandOverview(brand)
+  pageTitle.hidden=mode!=='detail'||!saved&&!series
+  pageTitle.innerHTML=`<strong>${escapeText(saved?'我的车库':series)}</strong>`
+  refine.hidden=!!picker
+  search.form.hidden=mode!=='search'
+  search.placeholder=picker?'查找品牌':'品牌、系列或型号'
+  search.ariaLabel=picker?'查找品牌':'搜索车型'
+  findButton.ariaExpanded=String(!search.form.hidden)
 }
 rail.onclick=event=>{
   if(event.target.matches('button'))changeFilters({cat:event.target.dataset.cat,series:'',picker:'',brand:filters.series?'':filters.brand})
@@ -370,12 +386,7 @@ function renderRoute(reset){
     dialog.close()
     choices.close()
   }
-  header.classList.remove('away')
-  header.querySelector('.overview')?.remove()
-  header.querySelector('[data-compare]')?.remove()
-  brandButton.classList.remove('brand-profile')
-  brandButton.ariaLabel='品牌'
-  seriesButton.ariaLabel='返回系列列表'
+  renderHeader()
   for(const button of rail.children){
     const active=button.dataset.cat===(cat||'')
     button.ariaPressed=String(active)
@@ -383,14 +394,6 @@ function renderRoute(reset){
       rail.scrollLeft=button.offsetLeft-rail.clientWidth/2+button.offsetWidth/2
     }
   }
-  brandButton.textContent=brand&&!series&&query?aliases[brand]?.split(' ')[0]||brand:'品牌'
-  header.querySelector('.filters').hidden=!!picker
-  seriesButton.hidden=!series||!!picker
-  seriesButton.textContent=series?'‹ 返回':''
-  savedButton.ariaPressed=String(!!saved)
-  search.form.hidden=!picker&&!query&&document.activeElement!==search
-  search.placeholder=picker?`查找${picker==='brand'?'品牌':'系列'}`:'品牌、系列或型号'
-  findButton.ariaExpanded=String(!search.form.hidden)
   if(picker){
     if(reset)search.value=''
   }else if(search.value.trim()!==query)search.value=query
@@ -431,7 +434,10 @@ function renderRoute(reset){
   if(picker)return directory(ids)
   const empty=saved&&!garage.size?'车库还没有收藏':'没有匹配的车型'
   main.innerHTML=`<section class="wrap"><div class="cards"></div><div class="empty" ${ids.length?'hidden':''}>${empty}<br><a href="#home">查看全部</a></div></section>`
-  if(!ids.length&&query&&(brand||cat||year||saved||filters.material||filters.power||filters.use)){
+  if(!ids.length&&brand&&series){
+    const full=linkTo({cat:'',year:'',material:'',power:'',use:'',query:'',line:''})
+    main.querySelector('.empty a').outerHTML=`<a href="${full}">完整系列</a>`
+  }else if(!ids.length&&query&&(brand||cat||year||saved||filters.material||filters.power||filters.use)){
     main.querySelector('.empty a').outerHTML=`<a href="#search/${encodeURIComponent(query)}">在全部车中查找</a>`
   }
   if(series&&brand||!saved&&result.series&&ids.length>1){
@@ -451,7 +457,7 @@ document.addEventListener('click',event=>{
   if(link&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){
     event.preventDefault()
     if(link.hash===route){window.scrollTo(0,0);return}
-    history.pushState(null,'',link.hash)
+    history.pushState({from:route},'',link.hash)
     render()
     return
   }
@@ -475,7 +481,7 @@ document.addEventListener('click',event=>{
   if(button.hasAttribute('data-series')){
     const [,brand,series]=records[Number(button.dataset.series)]
     const query=searchTerms(filters.query||'').filter(term=>yearTerm.test(term)).join(' ')
-    history.pushState({fromAlbum:true},'',linkTo({brand,series,picker:'',query}))
+    history.pushState({fromAlbum:true},'',linkTo({brand,series,picker:'',query,searching:''}))
     render()
   }
   if(button.hasAttribute('data-bike')){
@@ -499,7 +505,7 @@ function searchNow(){
   const terms=searchTerms(query)
   const otherBrand=filters.brand&&Object.entries(aliases).some(([brand,names])=>
     brand!==filters.brand&&[brand,...names.split(' ')].some(name=>terms.includes(normalize(name))))
-  changeFilters({query,picker:'',series:'',line:'',brand:filters.series||otherBrand?'':filters.brand},!!filters.query)
+  changeFilters({query,searching:query?'':'1',picker:'',series:'',line:'',brand:filters.series||otherBrand?'':filters.brand},true)
 }
 search.oninput=event=>{
   clearTimeout(searchTimer)
@@ -513,7 +519,7 @@ search.form.onsubmit=event=>{
 document.addEventListener('keydown',event=>{
   if(event.key==='/'&&!dialog.open&&!choices.open&&event.target.tagName!=='INPUT'){
     event.preventDefault()
-    toggleSearch(true)
+    openSearch()
   }
 })
 window.addEventListener('popstate',event=>{
