@@ -108,47 +108,48 @@ function loadViewer(priority){
   return viewerRequest
 }
 function setupViews(index,visual,hint){
-  const [real,turn,details]=dialog.querySelectorAll('.tabs > button')
+  const turn=dialog.querySelector('[data-turn]')
   const bar=dialog.querySelector('.turnbar')
   const [play,reset]=bar.querySelectorAll('button')
-  const image=visual.querySelector('img')
   let version=0
-  function select(tab){
+  function restore(image){
     version++
     disposeViewer?.()
     disposeViewer=null
-    visual.classList.remove('waiting')
-    visual.classList.toggle('turning',tab!==real)
+    visual.classList.remove('waiting','turning')
     hint.textContent=''
     bar.hidden=true
-    for(const button of [real,turn,details].filter(Boolean))button.ariaPressed=String(tab===button)
+    turn.ariaPressed='false'
+    turn.ariaLabel='查看 3D 模型'
+    turn.textContent='3D'
     visual.replaceChildren(image)
   }
-  real.onclick=()=>select(real)
   visual.preload=()=>loadViewer('low').catch(()=>{})
-  turn.onclick=async()=>{
-    if(turn.ariaPressed==='true')return
-    select(turn)
-    const request=version
+  function activate(){
+    const image=visual.querySelector('img')
+    if(!image)return
+    turn.onclick=()=>{restore(image);turn.onclick=activate}
+    turn.ariaPressed='true'
+    turn.ariaLabel='返回实车图'
+    turn.textContent='×'
+    hint.textContent=''
+    visual.classList.add('turning','waiting')
+    const request=++version
     const active=()=>request===version&&visual.isConnected&&dialog.open
     function failed(){
       if(!active())return
-      select(real)
+      restore(image)
+      turn.onclick=activate
       hint.textContent='3D 暂时不可用，已显示实车图'
     }
-    visual.classList.add('waiting')
-    try{
-      await Promise.all([loadViewer('high'),image.decode()])
+    Promise.all([loadViewer('high'),image.decode()]).then(()=>{
       if(!active())return
       disposeViewer=window.drawBike(visual,index,image,play,reset,failed)
       visual.classList.remove('waiting')
       bar.hidden=false
-    }catch{failed()}
+    }).catch(failed)
   }
-  if(details)details.onclick=()=>{
-    select(details)
-    visual.innerHTML='<div class="closeups"><img src="angles/bmc-4.jpg" alt="车头与前叉"><img src="angles/bmc-5.jpg" alt="上管与水壶架"></div>'
-  }
+  turn.onclick=activate
 }
 function showZoom(index,openingTap){
   const large=document.createElement('button')
@@ -340,8 +341,8 @@ async function openBike(index,step=1){
     <div class="cardhead"><span class="mark">${badge(brand)}</span>${saveButton(index)}<button class="close" aria-label="关闭">×</button></div>
     <div class="cardbody">
     <div class="media"><div class="visual">${photo(index,false,true)}</div>
-    ${hasViews?`<div class="tabs"><button aria-pressed="true">实车</button><button data-turn aria-pressed="false">3D 模型</button>${index===6765?'<button aria-pressed="false">细节</button>':''}
-    <div class="turnbar" hidden><button type="button" aria-label="自动旋转">▶</button><button aria-label="重置视角">↺</button></div></div>`:''}
+    ${hasViews?`<button data-turn aria-pressed="false" aria-label="查看 3D 模型">3D</button>
+    <div class="turnbar" hidden><button type="button" aria-label="自动旋转">▶</button><button aria-label="重置视角">↺</button></div>`:''}
     <p class="muted"></p></div>
     <div class="identity"><small>${types[cat]}　/　${year||'年款待核'}</small><h2>${escapeText(name)}</h2></div>
     <section class="related" aria-label="同系列" hidden></section>

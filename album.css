@@ -39,6 +39,7 @@ article{padding:0}
 .card:before,.detail:before{content:none}
 .caption{padding:5% 7% 8%}
 .card .mark{margin:7% 7% 0}
+.mark .badge[alt="Xds"]{width:58px;object-fit:cover;object-position:center}
 .card strong{margin-top:4px}
 article .save:not(.wide){background:transparent}
 .cats a,.directory a{align-content:center;gap:4px;padding:12px 6px}
@@ -83,14 +84,14 @@ img.loading{visibility:hidden}
 article:has(.save[aria-pressed=true]){box-shadow:0 0 0 2px var(--foil)}
 .cardfoot{border:0}
 .info dl{margin-top:10px}
-.tabs button{min-width:55px;min-height:38px}
-.turnbar{gap:2px;margin:0 0 0 3px}
-.tabs .turnbar button{min-width:36px;padding:0;background:#ffffffa8;color:var(--ink);font-size:17px}
+.media{position:relative}
+.media [data-turn],.turnbar{position:absolute;top:5px;right:4%;margin:0}
+.media [data-turn]{width:42px;height:36px;border-radius:18px;background:#172337ed;color:white;font-size:13px;font-weight:700}
+.media [data-turn][aria-pressed=true]{font-size:21px;font-weight:400;width:36px}
+.turnbar{right:auto;left:4%;gap:4px}
+.turnbar button{background:#ffffffcf;color:var(--ink);font-size:17px}
 .turning canvas{cursor:grab;touch-action:none;mix-blend-mode:normal}
 .turning canvas:active{cursor:grabbing}
-.closeups{display:flex;overflow:auto;width:100%;height:100%;scroll-snap-type:x mandatory;scrollbar-width:none}
-.closeups img{flex:none;scroll-snap-align:start;cursor:default}
-.visual:has(.closeups){touch-action:pan-x pan-y}
 nav a{color:#aab6c6}
 nav .active,nav a:hover{color:var(--foil)}
 @media(max-width:760px){

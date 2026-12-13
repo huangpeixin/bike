@@ -12,14 +12,16 @@ async function build(){
   const data=join(['picks.js','assets.js','catalog.js','china.js','card.js'])
   const [rows,firstSeries,heart,render,coverPath]=vm.runInNewContext(`${data}
     const records=bikes,garage=new Set()
+    extraCovers.forEach(index=>thumbnails.add(index))
+    for(const row of records)if(!row[6]&&domesticSpecs[row[5]]?.[3])row[6]=domesticSpecs[row[5]][3]
     const groups=groupSeries(new Set([...featured,...bikes.keys()])).slice(0,36)
-    ;[bikes,groups.map(items=>[items[0],items.length]),heart,(index,src,count)=>seriesMarkup(index,firstPhoto(index,src),count),coverPath]`)
+    ;[bikes,groups.map(items=>[items[0],items.length,seriesYear(items)]),heart,(index,src,count,year)=>seriesMarkup(index,firstPhoto(index,src),count,year),coverPath]`)
   const ids=firstSeries.map(([index])=>index)
   const firstCards=Object.fromEntries(ids.map(index=>[index,rows[index]]))
   const articles=[]
-  for(const [index,count] of firstSeries.slice(0,4)){
+  for(const [index,count,year] of firstSeries.slice(0,4)){
     const bytes=await sharp(coverPath(index,rows[index])).resize({width:360,withoutEnlargement:true}).avif({quality:50}).toBuffer()
-    articles.push(render(index,'data:image/avif;base64,'+bytes.toString('base64'),count))
+    articles.push(render(index,'data:image/avif;base64,'+bytes.toString('base64'),count,year))
   }
   const years=new Set()
   for(const row of rows){

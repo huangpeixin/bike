@@ -137,7 +137,6 @@ document.addEventListener('error',event=>{
   }
 },true)
 function popular(ids){
-  const priority=new Map(featured.map((index,rank)=>[index,featured.length-rank]))
   const families=new Map()
   const scores=new Map()
   for(const index of ids){
@@ -153,7 +152,7 @@ function popular(ids){
   for(const index of sortBikes(ids)){
     const family=scores.get(index)
     const score=family.years.size+Math.log2(family.count)
-    scores.set(index,priority.has(index)?100+priority.get(index):score+(seen.has(family)?0:40))
+    scores.set(index,featuredRank.has(index)?100+featuredRank.get(index):score+(seen.has(family)?0:40))
     seen.add(family)
   }
   return ids.sort((left,right)=>Number(!!records[right][6])-Number(!!records[left][6])||scores.get(right)-scores.get(left))
@@ -212,8 +211,10 @@ function album(ids){
   albumGroups=ids?groupSeries(ids):firstSeries.map(([index])=>[index])
   continuous(main.querySelector('.cards'),albumGroups,items=>{
     const index=items[0]
-    const count=ranked?items.length:firstSeries.find(([cover])=>cover===index)[1]
-    return seriesMarkup(index,photo(index,true,true),count,items.slice(1,3).filter(other=>records[other][6]))
+    const snapshot=!ranked&&firstSeries.find(([cover])=>cover===index)
+    const count=snapshot?snapshot[1]:items.length
+    const year=snapshot?snapshot[2]:seriesYear(items)
+    return seriesMarkup(index,photo(index,true,true),count,year,items.slice(1,3).filter(other=>records[other][6]))
   })
 }
 function directory(ids){
