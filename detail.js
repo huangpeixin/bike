@@ -52,12 +52,11 @@ function describe(index,spec){
   const drive=drivetrain.map(value=>value.replace(/-(front|rear)$/,'')).join(' × ')
   const gear=gearing?.front?.join(' / ')
   const tire=unique(wheels.map(wheel=>wheel.bsd&&wheel.tire_width?`${wheel.tire_width}-${wheel.bsd}`:''))
-  const summary=[material&&`车架材质为 ${material}`,group&&`搭载 ${group}`,drive&&/^\d+ × \d+$/.test(drive)&&`采用 ${drive} 传动`].filter(Boolean).join('，')
   const geometry=sizes.map(([label,values])=>{
     const facts=[['前伸量',values.reach],['堆高',values.stack],['轴距',values.wheelbase],['跨高',values.standover]].filter(pair=>pair[1]).map(pair=>pair.join(' ')).join(' · ')
     return field(label,facts)
   }).join('')
-  return `<p>${escapeText(summary?summary+'。':'')}${blurbs[cat]}</p>
+  return `
     <dl>${field('系列',series+(official?'':'（按名称分组）'))}${field('年份',last&&last!==year?`${year} – ${last}`:year)}
     ${field('用途',activity)}${kind!=='bike'?field('车型',translate(kind)):''}${field('驱动',unique(spec.propulsion.map(translate)))}
     ${field('车架',material)}${field('套件',group)}${field('传动',drive)}${field('牙盘',gear&&gear+' T')}${field('飞轮',gearing?.rear?.length?gearing.rear.join(' – ')+' T':'')}
@@ -68,8 +67,8 @@ function describe(index,spec){
     ${field('尺码',unique(sizes.map(size=>size[0])))}${field('配色',unique(colors))}</dl>
     ${geometry?`<details><summary>车架几何（mm）</summary><dl>${geometry}</dl></details>`:''}
     ${parts.length?`<details><summary>零件清单</summary><dl>${parts.map(([key,value])=>field(translate(key),value)).join('')}</dl></details>`:''}
-    ${spec.description?`<details><summary>原文介绍</summary>${escapeText(spec.description)}</details>`:''}
-    <a class="source" target="_blank" rel="noopener" href="https://github.com/bikeindex/bikebook/blob/4ef5189d7f3a5be8f92c486dec4a2da1ca5f631b/vehicle_models/${escapeText(id)}.json">BikeBook 原始档案 ↗</a>`
+    <details><summary>${spec.description?'原文介绍':'车型介绍'}</summary>${escapeText(spec.description||blurbs[cat])}</details>
+    <small>数据改编自 <a class="source" target="_blank" rel="noopener" href="https://github.com/bikeindex/bikebook/blob/4ef5189d7f3a5be8f92c486dec4a2da1ca5f631b/vehicle_models/${escapeText(id)}.json">Bike Index · BikeBook</a> · <a class="source" target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></small>`
 }
 function setupViews(index,visual,hint){
   const original=visual.innerHTML
@@ -156,7 +155,7 @@ function setupViews(index,visual,hint){
     bar.hidden=tab===real
     if(tab===real){
       visual.innerHTML=original
-      hint.textContent='点击图片放大'
+      hint.textContent=''
       return
     }
     sequence=tab===turn?frames:closeups
@@ -178,8 +177,6 @@ function setupViews(index,visual,hint){
   turn.onpointerdown=()=>frames.forEach(prepare)
   if(details)details.onclick=()=>select(details)
   slider.oninput=()=>show(Number(slider.value))
-  bar.firstElementChild.onclick=()=>show(position-1)
-  bar.lastElementChild.onclick=()=>show(position+1)
   let start
   canvas.onpointerdown=event=>{
     canvas.setPointerCapture(event.pointerId)
@@ -203,12 +200,12 @@ async function openBike(index){
     <div class="cardhead"><span class="mark">${badge(brand)}</span>${saveButton(index)}<button class="close" aria-label="关闭">×</button></div>
     <div class="faces"><section class="front">
     <div class="media"><div class="visual">${photo(index,false)}</div>
-    ${hasViews?`<div class="tabs"><button aria-pressed="true">实车图</button><button data-turn aria-pressed="false">360° 看车</button>${index===6765?'<button aria-pressed="false">细节</button>':''}</div>
-    <div class="turnbar" hidden><button aria-label="上一张">${arrow}</button><input type="range" min="0" step="1" aria-label="切换角度"><button aria-label="下一张">${arrow}</button></div>`:''}
+    ${hasViews?`<div class="tabs"><button aria-pressed="true">实车</button><button data-turn aria-pressed="false">360°</button>${index===6765?'<button aria-pressed="false">细节</button>':''}</div>
+    <div class="turnbar" hidden><input type="range" min="0" step="1" aria-label="切换角度"></div>`:''}
     <p class="muted"></p></div>
     <div class="identity"><small>${types[cat]}　/　${year}</small><h2>${escapeText(name)}</h2></div>
     </section><section class="info" inert><h2>${escapeText(name)}</h2><div id="specs">正在读取档案…</div></section></div>
-    <div class="cardfoot">${serial(index)}<button class="flip" aria-pressed="false">翻面看参数</button></div></div>`
+    <div class="cardfoot">${serial(index)}<button class="flip" aria-pressed="false">参数</button></div></div>`
   dialog.showModal()
   dialog.scrollTop=0
   dialog.querySelector('.close').onclick=()=>dialog.close()
@@ -218,7 +215,7 @@ async function openBike(index){
     dialog.querySelector('.front').inert=back
     dialog.querySelector('.info').inert=!back
     flip.ariaPressed=String(back)
-    flip.textContent=back?'翻回正面':'翻面看参数'
+    flip.textContent=back?'正面':'参数'
   }
   const visual=dialog.querySelector('.visual')
   const hint=dialog.querySelector('.media p')
