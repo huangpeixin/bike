@@ -49,7 +49,13 @@ article .save:not(.wide){background:transparent}
 .cardhead{background:var(--wash)}
 .cardhead .mark{mix-blend-mode:multiply}
 .cardhead button:is(.save,.close){background:transparent}
-.cardbody{touch-action:pan-y pinch-zoom}
+.related{display:flex;position:relative;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:0 5% 14px;scroll-padding:0 5%;scroll-snap-type:x proximity}
+.related button{flex:0 0 30%;min-width:0;border-radius:10px;border:1px solid #e2e6eb;padding:5px 6px 7px;text-align:left;scroll-snap-align:start}
+.related button[aria-pressed=true]{border-color:var(--ink);background:linear-gradient(var(--wash),white)}
+.related .cover{height:54px;margin:0 0 3px}
+.related small,.related .muted{font-size:11px}
+.related strong{font-size:12px;line-height:1.2;height:2.4em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.visual{touch-action:pan-y}
 .visual img{-webkit-user-drag:none;user-select:none}
 .zoom{touch-action:none;overflow:hidden}
 .zoom img{pointer-events:none;user-select:none}

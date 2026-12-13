@@ -227,10 +227,12 @@ function showZoom(index,openingTap){
   let moved=false
   let left=0
   let top=0
+  let scale=1
+  let pinch
   const original=openingTap?.target.getBoundingClientRect()
   const preview=dialog.querySelector('.visual img')
   function move(horizontal,vertical){
-    const scale=large.classList.contains('magnified')?2.5:1
+    large.classList.toggle('magnified',scale>1)
     const source=image.naturalWidth?image:preview
     const fit=Math.min(image.clientWidth/source.naturalWidth,image.clientHeight/source.naturalHeight)
     const limitX=source.naturalWidth?Math.max(0,(source.naturalWidth*fit*scale-image.clientWidth)/2):0
@@ -240,6 +242,7 @@ function showZoom(index,openingTap){
     image.style.transform=`translate(${left}px,${top}px) scale(${scale})`
   }
   large.onpointerdown=event=>{
+    if(event.pointerType==='touch')return
     moved=false
     if(!large.classList.contains('magnified'))return
     large.setPointerCapture(event.pointerId)
@@ -253,6 +256,38 @@ function showZoom(index,openingTap){
     if(moved)move(drag.left+deltaX,drag.top+deltaY)
   }
   large.onlostpointercapture=()=>drag=null
+  function measure(touches){
+    const [first,second=first]=touches
+    const rect=large.getBoundingClientRect()
+    return {
+      horizontal:(first.clientX+second.clientX-rect.left-rect.right)/2,
+      vertical:(first.clientY+second.clientY-rect.top-rect.bottom)/2,
+      distance:Math.max(1,Math.hypot(second.clientX-first.clientX,second.clientY-first.clientY))
+    }
+  }
+  function begin(touches){
+    pinch=touches.length?{...measure(touches),scale,left,top}:null
+  }
+  large.beginTouch=event=>{
+    clearTimeout(closeTimer)
+    moved=event.touches.length>1
+    if(moved){
+      previous=null
+      if(event.cancelable)event.preventDefault()
+    }
+    begin(event.touches)
+  }
+  large.moveTouch=event=>{
+    if(!pinch||!event.touches.length)return
+    const point=measure(event.touches)
+    if(event.touches.length===1&&Math.hypot(point.horizontal-pinch.horizontal,point.vertical-pinch.vertical)<4)return
+    moved=true
+    if(event.cancelable)event.preventDefault()
+    scale=Math.min(5,Math.max(1,pinch.scale*point.distance/pinch.distance))
+    const ratio=scale/pinch.scale
+    move(point.horizontal+(pinch.left-pinch.horizontal)*ratio,point.vertical+(pinch.top-pinch.vertical)*ratio)
+  }
+  large.endTouch=event=>begin(event.touches)
   large.onclick=event=>{
     clearTimeout(closeTimer)
     if(moved)return
@@ -260,7 +295,7 @@ function showZoom(index,openingTap){
     if(previous&&event.timeStamp-previous.timeStamp<340&&Math.hypot(event.clientX-previous.clientX,event.clientY-previous.clientY)<44){
       const rect=previous===openingTap?original:image.getBoundingClientRect()
       previous=null
-      large.classList.toggle('magnified')
+      scale=scale>1?1:2.5
       const factor=1.5*image.clientWidth/rect.width
       move((rect.left+rect.width/2-event.clientX)*factor,(rect.top+rect.height/2-event.clientY)*factor)
       return
@@ -269,8 +304,53 @@ function showZoom(index,openingTap){
     closeTimer=setTimeout(()=>{if(large.isConnected)history.back()},340)
   }
 }
+let related=[]
+let relatedImages
+function showSeries(index){
+  relatedImages?.disconnect()
+  related=[]
+  const strip=dialog.querySelector('.related')
+  if(!strip||!ranked)return
+  const [category,brand,series,,year]=records[index]
+  if(!series)return
+  const distance=other=>Math.abs((records[other][4]||0)-(year||0))
+  const others=ranked.filter(other=>{
+    const row=records[other]
+    return other!==index&&row[0]===category&&row[1]===brand&&row[2]===series
+  }).sort((first,second)=>distance(first)-distance(second)||records[second][4]-records[first][4])
+  if(!others.length)return
+  related=[index,...others]
+  strip.hidden=false
+  strip.innerHTML=related.map(other=>{
+    const row=records[other]
+    const years=row[9]&&row[9]!==row[4]?`${row[4]}–${row[9]}`:row[4]||'年款待核'
+    const name=row[3].toLowerCase().startsWith(series.toLowerCase()+' ')?row[3].slice(series.length+1):row[3]
+    return `<button data-related="${other}" aria-pressed="${other===index}" aria-label="${escapeText(row[3])} ${years}">
+      <span class="cover">${photo(other,true,true)}</span><small>${years}</small><strong>${escapeText(name)}</strong></button>`
+  }).join('')
+  relatedImages=new IntersectionObserver(entries=>{
+    for(const {target,isIntersecting} of entries){
+      if(!isIntersecting||!target.isConnected||!target.dataset.src)continue
+      relatedImages.unobserve(target)
+      target.fetchPriority='low'
+      target.src=target.dataset.src
+      delete target.dataset.src
+    }
+  },{root:strip,rootMargin:'0px 110px'})
+  for(const image of strip.querySelectorAll('img[data-src]'))relatedImages.observe(image)
+  strip.onclick=event=>{
+    const button=event.target.closest('[data-related]')
+    if(button)selectRelated(Number(button.dataset.related))
+  }
+}
+function selectRelated(index){
+  if(index===undefined||current===index)return
+  history.replaceState({bike:index,related:true},'')
+  openBike(index)
+}
 function changeBike(direction){
   if(dialog.querySelector('.zoom'))return
+  if(history.state?.related&&related.length)return selectRelated(related[related.indexOf(current)+direction])
   const offset=activeBikes.indexOf(current)+direction
   const next=activeBikes[offset]
   if(next===undefined)return
@@ -284,9 +364,16 @@ function changeBike(direction){
 }
 let gesture
 dialog.ontouchstart=event=>{
-  gesture=event.touches.length===1&&!event.target.closest('.turning,.turnbar,button,.zoom,a')?event.touches[0]:null
+  if(event.touches.length===2&&event.target.closest('.visual:not(.turning)')?.querySelector('img')&&!dialog.querySelector('.zoom')){
+    history.pushState({...history.state,zoom:true},'')
+    showZoom(current)
+  }
+  dialog.querySelector('.zoom')?.beginTouch(event)
+  gesture=event.touches.length===1&&!event.target.closest('.turning,.turnbar,.related,button,.zoom,a')?event.touches[0]:null
 }
+dialog.ontouchmove=event=>dialog.querySelector('.zoom')?.moveTouch(event)
 dialog.ontouchend=event=>{
+  dialog.querySelector('.zoom')?.endTouch(event)
   if(!gesture||event.touches.length)return
   const touch=event.changedTouches[0]
   const distance=gesture.clientX-touch.clientX
@@ -303,6 +390,8 @@ dialog.onkeydown=event=>{
   changeBike(event.key==='ArrowRight'?1:-1)
 }
 async function openBike(index){
+  const strip=related.includes(index)&&dialog.querySelector('.related')
+  const scrollLeft=strip?.scrollLeft
   current=index
   const [cat,brand,series,name,year,id,image,sport,kind]=records[index]
   const hasViews=spinBikes.has(index)
@@ -316,17 +405,28 @@ async function openBike(index){
     <div class="turnbar" hidden><input type="range" min="0" step="1" aria-label="切换角度"><button type="button" aria-label="自动旋转">▶</button></div>`:''}
     <p class="muted"></p></div>
     <div class="identity"><small>${types[cat]}　/　${year||'年款待核'}</small><h2>${escapeText(name)}</h2></div>
+    <section class="related" aria-label="同系列" hidden></section>
     <section class="info" id="specs"><div class="placeholder" aria-busy="true"></div></section>${serial(index)}</div></div>`
   if(!dialog.open)dialog.showModal()
   else dialog.querySelector('.close').focus({preventScroll:true})
   dialog.scrollTop=0
+  if(strip){
+    dialog.querySelector('.related').replaceWith(strip)
+    strip.querySelector('[aria-pressed=true]').ariaPressed='false'
+    const chosen=strip.querySelector(`[data-related="${index}"]`)
+    chosen.ariaPressed='true'
+    strip.scrollLeft=scrollLeft
+    if(chosen.offsetLeft<scrollLeft||chosen.offsetLeft+chosen.offsetWidth>scrollLeft+strip.clientWidth){
+      strip.scrollLeft=chosen.offsetLeft-(strip.clientWidth-chosen.offsetWidth)/2
+    }
+  }else showSeries(index)
   dialog.querySelector('.close').onclick=()=>history.back()
   const visual=dialog.querySelector('.visual')
   const hint=dialog.querySelector('.media p')
   if(hasViews)setupViews(index,visual,hint)
   visual.onclick=event=>{
     if(!visual.querySelector('img')||visual.classList.contains('turning'))return
-    history.pushState({bike:index,zoom:true},'')
+    history.pushState({...history.state,zoom:true},'')
     showZoom(index,event)
   }
   const body=dialog.querySelector('#specs')
@@ -341,6 +441,8 @@ async function openBike(index){
 }
 dialog.onclose=()=>{
   if(dialog.open)return
+  relatedImages?.disconnect()
+  related=[]
   current=null
   dialog.replaceChildren()
   if(filters.saved)render(false)

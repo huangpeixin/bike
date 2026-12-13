@@ -406,7 +406,10 @@ document.addEventListener('keydown',event=>{
 window.addEventListener('popstate',event=>{
   if((location.hash||'#home')!==route)render()
   if(event.state?.bike!==undefined&&records[event.state.bike]){
-    if(dialog.open&&current===event.state.bike)dialog.querySelector('.zoom')?.remove()
+    if(dialog.open&&current===event.state.bike){
+      dialog.querySelector('.zoom')?.remove()
+      dialog.querySelector('.close').focus({preventScroll:true})
+    }
     else openBike(event.state.bike)
     if(event.state.zoom)showZoom(event.state.bike)
   }else if(dialog.open)dialog.close()
@@ -431,7 +434,8 @@ async function completeAlbum(){
       for(let offset=activeBikes.length;offset<ranked.length;offset++)activeBikes.push(ranked[offset])
       observer.observe(main.querySelector('.cards').lastElementChild)
     }else render(false)
-    restoreBike()
+    if(dialog.open&&current!==null)showSeries(current)
+    else restoreBike()
   }catch{
     main.innerHTML='<p class="empty"><button>图册加载失败，点此重试</button></p>'
     main.querySelector('button').onclick=()=>location.reload()
