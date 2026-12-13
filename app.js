@@ -222,18 +222,19 @@ function directory(ids){
     const key=records[index][1]
     groups.set(key,(groups.get(key)||0)+1)
   }
-  const entries=[...groups.keys()].sort((left,right)=>Number(!!badges[right])-Number(!!badges[left])||groups.get(right)-groups.get(left))
+  const priority=new Map(featuredBrands.map((name,rank)=>[name,featuredBrands.length-rank]))
+  const entries=[...groups.keys()].sort((left,right)=>(priority.get(right)||0)-(priority.get(left)||0)||Number(!!badges[right])-Number(!!badges[left])||groups.get(right)-groups.get(left))
   main.insertAdjacentHTML('beforeend',`<section class="wrap"><div class="heading"><a href="${linkTo({brand:'',series:'',picker:''})}">全部品牌</a></div>
     <div class="directory brands"></div><p class="empty" hidden>没有匹配项</p></section>`)
   const grid=document.querySelector('.directory')
   function showEntries(){
     const query=normalize(search.value)
-    const matches=entries.filter(name=>normalize(name+' '+(aliases[name]||'')).includes(query))
+    const matches=entries.filter(name=>normalize(name+' '+(aliases[name]||'')).includes(query)||normalize((aliases[name]||'')+name).includes(query))
     document.querySelector('.empty').hidden=!!matches.length
     continuous(grid,matches,name=>{
       const link=linkTo({brand:name,series:'',picker:''})
       const label=aliases[name]?.split(' ')[0]||name.replace(/ (Bicycles|Bikes|Bicycle)$/i,'')
-      return `<a href="${link}"><span class="cover">${badge(name)}</span>${badges[name]?`<strong>${escapeText(label)}</strong>`:''}</a>`
+      return `<a href="${link}"><span class="cover">${badge(name)}</span>${badges[name]||aliases[name]?`<strong>${escapeText(label)}</strong>`:''}</a>`
     })
   }
   filterDirectory=showEntries

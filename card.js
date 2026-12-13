@@ -1,6 +1,8 @@
 const spinBikes=new Set([6765,60880])
 const local = new Set([...picks.flat(),12077,12667,12668,12675,133,13648,13672,14013,1490,2315,26561,27651,33413,37630,38713,38727,38750,40430,44304,44315,48901,5197,60758,60928,63223,66168,6830,737,753,7858,882,8993])
-const featured = [...new Set([6765,60880,27658,60995,5234,67097,8708,40671,66975,12638,27675,67030,...local])]
+const featured = [...new Set([6765,60880,27658,73704,60995,5234,67097,73699,8708,40671,73720,66975,12638,27675,67030,73663,73692,73718,...local])]
+const featuredBrands=['Giant','Xds','Specialized','Trek','Merida Bikes','Pardus','UCC','Camp','Winspace','Trinx','Missile']
+const coverPath=(index,row)=>local.has(index)?`photos/${index}.webp`:row[6]
 const escapeText=value=>String(value??'').replace(/[&<>"']/g,letter=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[letter]))
 const heart='<svg viewBox="0 0 24 24"><path d="M12 21 3.8 13C-2 6 6 0 12 6.7 18 0 26 6 20.2 13Z"/></svg>'
 const cardTone=index=>({6765:0,60880:1,27658:2,60995:3,5234:4,67097:5})[index]??index%6
@@ -14,7 +16,7 @@ function saveButton(index){
   return `<button class="save" data-save="${index}" aria-label="${label}" title="${label}" aria-pressed="${active}">${heart}</button>`
 }
 function firstPhoto(index,src){
-  return `<img data-photo="${index}" src="${src}" data-fallback="photos/${index}.webp">`
+  return `<img data-photo="${index}" src="${src}" data-fallback="${escapeText(coverPath(index,records[index]))}">`
 }
 function groupSeries(ids){
   const groups=new Map()

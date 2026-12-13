@@ -45,6 +45,7 @@ article .save:not(.wide){background:transparent}
 .brands a{min-height:92px}
 .brands .cover{margin:0}
 .brands .cover:has(b){min-height:40px}
+.brands .cover:has(b)+strong{display:block}
 .cats a:last-child{display:flex;align-items:center;justify-content:center;font-weight:bold}
 .media{background:linear-gradient(159deg,var(--wash),white 92%)}
 .detail,.identity{background:white}
