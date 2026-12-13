@@ -228,11 +228,13 @@ function showZoom(index,openingTap){
   let left=0
   let top=0
   const original=openingTap?.target.getBoundingClientRect()
+  const preview=dialog.querySelector('.visual img')
   function move(horizontal,vertical){
     const scale=large.classList.contains('magnified')?2.5:1
-    const fit=Math.min(image.clientWidth/image.naturalWidth,image.clientHeight/image.naturalHeight)
-    const limitX=image.naturalWidth?Math.max(0,(image.naturalWidth*fit*scale-image.clientWidth)/2):0
-    const limitY=image.naturalHeight?Math.max(0,(image.naturalHeight*fit*scale-image.clientHeight)/2):0
+    const source=image.naturalWidth?image:preview
+    const fit=Math.min(image.clientWidth/source.naturalWidth,image.clientHeight/source.naturalHeight)
+    const limitX=source.naturalWidth?Math.max(0,(source.naturalWidth*fit*scale-image.clientWidth)/2):0
+    const limitY=source.naturalHeight?Math.max(0,(source.naturalHeight*fit*scale-image.clientHeight)/2):0
     left=Math.max(-limitX,Math.min(limitX,horizontal))
     top=Math.max(-limitY,Math.min(limitY,vertical))
     image.style.transform=`translate(${left}px,${top}px) scale(${scale})`
@@ -323,7 +325,7 @@ async function openBike(index){
   const hint=dialog.querySelector('.media p')
   if(hasViews)setupViews(index,visual,hint)
   visual.onclick=event=>{
-    if(event.target.tagName!=='IMG') return
+    if(!visual.querySelector('img')||visual.classList.contains('turning'))return
     history.pushState({bike:index,zoom:true},'')
     showZoom(index,event)
   }

@@ -265,14 +265,12 @@ function toggleSearch(open){
   if(open)search.focus()
   else if(filters.query)changeFilters({query:''},true)
 }
-savedButton.innerHTML=heart
 savedButton.onclick=()=>changeFilters({saved:filters.saved?'':'1',picker:''})
 findButton.onclick=()=>toggleSearch(search.form.hidden)
 search.form.querySelector('button').onclick=()=>filters.picker?changeFilters({picker:''}):toggleSearch(false)
 brandButton.onclick=()=>changeFilters({picker:filters.picker==='brand'?'':'brand'})
 seriesButton.onclick=()=>changeFilters({picker:filters.picker==='series'?'':'series'})
 yearSelect.onchange=()=>changeFilters({year:yearSelect.value})
-rail.innerHTML=['全部','公路','山地','砾石','通勤','电助力','折叠','BMX','儿童','货运','旅行','其他'].map((name,index)=>`<button data-cat="${index?index-1:''}">${name}</button>`).join('')
 rail.onclick=event=>{
   if(event.target.matches('button'))changeFilters({cat:event.target.dataset.cat,brand:'',series:'',year:'',picker:''})
 }

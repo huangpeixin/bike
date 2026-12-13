@@ -11,9 +11,9 @@
 <body>
   <header><div class="wrap">
     <div class="rail">
-      <div id="types" aria-label="车型"></div>
+      <div id="types" aria-label="车型">{{types}}</div>
       <button id="find" aria-label="搜索" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
-      <button id="saved" aria-label="我的车库" aria-pressed="false"></button>
+      <button id="saved" aria-label="我的车库" aria-pressed="false">{{heart}}</button>
     </div>
     <form id="search" hidden><input aria-label="搜索车型" type="search" placeholder="品牌、系列或型号" autocomplete="off" enterkeyhint="search"><button type="button">取消</button></form>
     <div class="filters">

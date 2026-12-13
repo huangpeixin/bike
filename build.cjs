@@ -9,9 +9,9 @@ const compact=(files,loader)=>transformSync(join(files),{loader,minify:true,char
 
 async function build(){
   const data=join(['picks.js','assets.js','catalog.js','china.js','card.js'])
-  const [rows,ids,render]=vm.runInNewContext(`${data}
+  const [rows,ids,heart,render]=vm.runInNewContext(`${data}
     const records=bikes,garage=new Set()
-    ;[bikes,featured.slice(0,36),(index,src)=>cardMarkup(index,firstPhoto(index,src))]`)
+    ;[bikes,featured.slice(0,36),heart,(index,src)=>cardMarkup(index,firstPhoto(index,src))]`)
   const firstCards=Object.fromEntries(ids.map(index=>[index,rows[index]]))
   const articles=[]
   for(const index of ids.slice(0,4)){
@@ -23,6 +23,8 @@ async function build(){
     if(row[4])for(let year=row[4];year<=(row[9]||row[4]);year++)years.add(year)
   }
   const values={
+    heart,
+    types:['全部','公路','山地','砾石','通勤','电助力','折叠','BMX','儿童','货运','旅行','其他'].map((name,index)=>`<button aria-pressed="${!index}" data-cat="${index?index-1:''}">${name}</button>`).join(''),
     styles:compact(['style.css','album.css'],'css'),
     scripts:compact(['picks.js','assets.js','card.js','app.js','detail.js'],'js'),
     firstCards:JSON.stringify(firstCards).replace(/</g,'\\u003c'),
