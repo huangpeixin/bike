@@ -39,10 +39,18 @@ header .filters button{height:42px;padding:0 4px;color:var(--sub);font-size:14px
   #facets button{padding:0 6px;font-size:13px}
   #choices[data-field=use] .options{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-.overview,.lines{display:flex;align-items:center;gap:10px;color:var(--paper);margin-bottom:12px}
-.overview{flex-wrap:wrap;padding-top:4px}
-.overview strong{font-size:24px;letter-spacing:-.7px;overflow-wrap:anywhere}
+.wrap:has(.overview){display:grid;grid-template-columns:minmax(0,1fr) auto;padding-block:6px}
+.wrap:has(.overview) .rail{grid-area:1/2}
+.wrap:has(.overview) :is(#types,#saved,#brand){display:none}
+.wrap:has(.overview) :is(form,#facets){grid-column:1/-1}
+header .filters:has(.overview){grid-area:1/1;gap:0;height:auto;min-height:50px}
+.filters:has(.overview) #series{flex:none;width:40px;margin-left:-7px}
+.filters:has(.overview) #refine{width:40px;justify-content:center}
+.filters:has(.overview) #refine span{position:absolute;clip-path:inset(50%)}
+.overview{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.25}
+.overview strong{font-size:20px;letter-spacing:-.4px}
 .overview small,.brand-profile small{display:block;margin-top:3px;font-size:13px;color:var(--sub)}
+.overview small{font-variant-numeric:tabular-nums;text-wrap:balance}
 .brand-profile{display:flex;align-items:center;gap:10px;color:var(--paper);margin:4px 0 16px}
 .brand-profile>span{max-width:55%;font-size:21px;overflow-wrap:anywhere}
 .brand-profile img{height:36px;width:110px;object-fit:contain}
@@ -52,15 +60,14 @@ header .filters button{height:42px;padding:0 4px;color:var(--sub);font-size:14px
 .brands .examples,.kit{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0;max-width:100%}
 .brands a{grid-template-columns:minmax(0,1fr)}
 .brands .examples{font-size:11px;color:#384e65}
-.maker{display:inline-block;padding:7px 3px 5px 0;color:var(--foil);font-size:14px}
+.maker{color:var(--sub);font-size:15px;margin-right:3px}
 .kit{font-variant-numeric:tabular-nums}
 .pair-row.differs small{color:#864c0a;font-weight:700}
 .pair-row.differs{background:#fff8e9;padding-inline:6px}
-.overview:has([data-compare][aria-pressed=true]){position:sticky;top:0;z-index:3;background:var(--cloth);padding-bottom:8px}
-header:not(.away)+main .overview:has([data-compare][aria-pressed=true]){top:var(--head-height,102px)}
-.overview button{margin-left:auto;font-size:13px;color:var(--foil)}
-.overview button+button{margin-left:0}
-.overview button{min-height:34px;min-width:40px}
+header.away:has([data-compare][aria-pressed=true]){transform:none}
+header .filters [data-compare]{flex:none;min-width:42px}
+header .filters [data-compare][aria-pressed=true]{color:var(--foil)}
+header .filters [data-all-series]{height:auto;padding:2px 4px;margin-left:4px;vertical-align:middle;color:var(--foil);font-size:13px}
 .card.selected{outline:4px solid var(--foil);outline-offset:-4px}
 .card.selected:after{content:"✓";position:absolute;top:10px;left:10px;padding:5px 8px;border-radius:50%;background:var(--cloth);color:var(--foil)}
 dialog.comparison{background:white;padding:0 16px;color:#161c26}
@@ -74,14 +81,12 @@ dialog.comparison{background:white;padding:0 16px;color:#161c26}
 .compare-pair strong{display:block}
 .pair-row{padding:10px 0;border-bottom:1px solid var(--line);line-height:1.45}
 .pair-row small,.compare-pair small{grid-column:1/-1;color:#617184;font-size:12px}
-.lines{overflow-x:auto;scrollbar-width:none;position:relative;align-items:stretch;padding:1px 0 4px}
-.lines button{flex:none;color:var(--sub);padding:8px 5px;text-align:center;border-bottom:2px solid transparent}
+.lines{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;position:relative;margin-bottom:12px}
+.lines button{flex:none;color:var(--sub);padding:2px 4px 8px;text-align:center;border-bottom:2px solid transparent}
 .lines button[aria-pressed=true]{border-color:var(--foil);color:var(--foil)}
 .lines button:first-child{padding:0 10px;font-size:14px}
-.lines .cover{height:57px;width:111px;container-type:size;overflow:clip;margin-bottom:4px}
-.lines strong,.lines small{display:block;font-size:13px}
-.lines small{font-size:11px;margin-top:3px;color:#536174}
-.lines strong{max-width:145px;overflow-wrap:anywhere}
+.lines .cover{height:44px;width:86px;container-type:size;overflow:clip;margin:0 auto 4px}
+.lines strong{display:block;font-size:13px;max-width:145px;overflow-wrap:anywhere}
 #series{order:-1;background:transparent;padding-left:0;color:var(--foil);font-size:16px;font-weight:600}
 header form{margin:5px 0}
 header form button{color:var(--foil)}

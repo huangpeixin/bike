@@ -201,22 +201,20 @@ function seriesOverview(items){
   if(!items.length)return
   const lines=seriesLines(items)
   const showLines=lines.size>1
-  const mainUse=purpose(items)
-  const summary=[mainUse,spanYears(items),`${items.length} 款`].filter(Boolean).join(' · ')
   const choices=showLines?[...lines].map(([line,group])=>{
     const cover=group.find(index=>records[index][6])??group[0]
-    const material=mostCommon(group,frameMaterial)
-    const years=spanYears(group)
-    const detail=[purpose(group),material,years].find(value=>value&&value!==line&&value!==mainUse)
     return `<button data-line="${escapeText(line)}" aria-pressed="${line===filters.line}">
       <span class="cover" data-alternate="${group.filter(index=>index!==cover&&records[index][6]).slice(0,2)}">${photo(cover,true,true)}</span>
-      <strong>${escapeText(line)}</strong><small>${escapeText(detail?detail+' · ':'')}${group.length} 款</small>${years&&![detail,line].includes(years)?`<small>${years}</small>`:''}</button>`
+      <strong>${escapeText(line)}</strong></button>`
   }).join(''):''
   const [,brand,series]=records[items[0]]
   const restricted=items.length<records.reduce((count,row)=>count+Number(row[1]===brand&&row[2]===series),0)
+  const summary=[!restricted&&spanYears(items),`${items.length} 款`].filter(Boolean).join(' · ')
   const brandLink=linkTo({brand,series:'',query:'',year:'',cat:'',material:'',power:'',use:'',saved:''})
-  main.querySelector('.wrap').insertAdjacentHTML('afterbegin',`<div class="overview"><div><a class="maker" href="${brandLink}">${escapeText(aliases[brand]?.split(' ')[0]||brand)} ›</a> <strong>${escapeText(series)}</strong><small>${escapeText(summary)}</small></div>${restricted?'<button data-all-series>完整系列</button>':''}${items.length>1||comparison?'<button data-compare>对比</button>':''}</div>
-    ${showLines?`<div class="lines"><button data-line="" aria-pressed="${!lines.has(filters.line)}">全部</button>${choices}</div>`:''}`)
+  seriesButton.hidden=false
+  seriesButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4-8 8 8 8"/></svg>'
+  seriesButton.insertAdjacentHTML('afterend',`<div class="overview"><a class="maker" href="${brandLink}">${escapeText(aliases[brand]?.split(' ')[0]||brand)}</a> <strong>${escapeText(series)}</strong><small>${escapeText(summary)}${restricted?'<button data-all-series>完整系列</button>':''}</small></div>${items.length>1||comparison?'<button data-compare>对比</button>':''}`)
+  if(showLines)main.querySelector('.wrap').insertAdjacentHTML('afterbegin',`<div class="lines"><button data-line="" aria-pressed="${!lines.has(filters.line)}">全部</button>${choices}</div>`)
   const strip=main.querySelector('.lines')
   if(strip&&filters.line)strip.scrollLeft=strip.querySelector('[aria-pressed=true]').offsetLeft-45
   return showLines?lines.get(filters.line):null
@@ -227,7 +225,7 @@ function fullSeries(index){
 }
 let comparison=null
 function updateComparison(){
-  const button=main.querySelector('[data-compare]')
+  const button=header.querySelector('[data-compare]')
   if(!button)return
   button.textContent=comparison?`取消对比 ${comparison.length}/2`:'对比'
   button.ariaPressed=String(!!comparison)

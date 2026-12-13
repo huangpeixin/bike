@@ -275,7 +275,6 @@ function directory(ids){
   showEntries()
 }
 const header=document.querySelector('header')
-new ResizeObserver(()=>main.style.setProperty('--head-height',header.offsetHeight+'px')).observe(header)
 const rail=document.querySelector('#types')
 const brandButton=document.querySelector('#brand')
 const seriesButton=document.querySelector('#series')
@@ -329,7 +328,7 @@ savedButton.onclick=()=>changeFilters({saved:filters.saved?'':'1',picker:'',seri
 findButton.onclick=()=>toggleSearch(search.form.hidden)
 search.form.querySelector('button').onclick=()=>filters.picker?changeFilters({picker:''}):toggleSearch(false)
 brandButton.onclick=()=>changeFilters({picker:filters.picker==='brand'?'':'brand',query:'',series:'',saved:''})
-seriesButton.onclick=()=>history.state?.fromAlbum?history.back():changeFilters({series:''})
+seriesButton.onclick=()=>history.state?.fromAlbum?history.back():changeFilters({series:'',line:'',query:''})
 rail.onclick=event=>{
   if(event.target.matches('button'))changeFilters({cat:event.target.dataset.cat,series:'',picker:'',brand:filters.series?'':filters.brand})
 }
@@ -369,6 +368,8 @@ function renderRoute(reset){
     choices.close()
   }
   header.classList.remove('away')
+  header.querySelector('.overview')?.remove()
+  header.querySelector('[data-compare]')?.remove()
   for(const button of rail.children){
     const active=button.dataset.cat===(cat||'')
     button.ariaPressed=String(active)
