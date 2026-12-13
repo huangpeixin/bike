@@ -13,7 +13,7 @@ const facetOptions={
 }
 const refine=document.querySelector('#refine')
 const facets=document.querySelector('#facets')
-facets.innerHTML=Object.entries(facetOptions).map(([key,[label,choices]])=>
+facets.innerHTML+=Object.entries(facetOptions).map(([key,[label,choices]])=>
   `<select aria-label="${label}" data-key="${key}"><option value="">${label}</option>${Object.entries(choices).filter(([,name])=>name).map(([value,name])=>`<option value="${value}">${name}</option>`).join('')}</select>`
 ).join('')+'<button>重置</button>'
 function toggleFacets(open){
@@ -22,9 +22,9 @@ function toggleFacets(open){
 }
 refine.onclick=()=>toggleFacets(facets.hidden)
 facets.onchange=event=>changeFilters({[event.target.dataset.key]:event.target.value})
-facets.querySelector('button').onclick=()=>changeFilters({material:'',power:'',use:''})
+facets.querySelector('button').onclick=()=>changeFilters({year:'',material:'',power:'',use:''})
 function updateFacets(){
-  const count=Object.keys(facetOptions).filter(key=>filters[key]).length
+  const count=['year',...Object.keys(facetOptions)].filter(key=>filters[key]).length
   refine.textContent=count?`筛选 ${count}`:'筛选'
   refine.disabled=!!filters.picker
   if(filters.picker||!count)toggleFacets(false)
@@ -72,13 +72,12 @@ function shortGroup(index){
   const name=groupName(index).replace(/^(Shimano|SRAM|Campagnolo)\s+/i,'')
   return name.length<=22?name:''
 }
-function brandOverview(brand,ids,groups){
+function brandOverview(brand,groups){
   const label=aliases[brand]?.split(' ')[0]||brand
-  const range=spanYears(ids)
   const reset=linkTo({brand:'',series:'',query:'',year:'',cat:'',material:'',power:'',use:''})
   main.querySelector('.wrap').insertAdjacentHTML('afterbegin',`<div class="brand-profile">
-    <span>${badge(brand)}</span><div><strong>${escapeText(label)}</strong>
-    <small>${[range,`${groups.length} 个系列`,`${ids.length} 款`].filter(Boolean).join(' · ')}</small></div>
+    <span>${badge(brand)}</span><div>${label!==brand?`<strong>${escapeText(label)}</strong>`:''}
+    <small>${groups.length} 个系列</small></div>
     <a href="${reset}">全部品牌</a></div>`)
 }
 function searchMatches(ids,terms){

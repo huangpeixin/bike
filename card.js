@@ -63,18 +63,20 @@ function seriesMarkup(index,picture,count,year,alternates=[],purpose=''){
   const [,brand,series]=records[index]
   const date=year?`${year} 款`:''
   return `<article class="tone${cardTone(index)}"><button class="card" data-series="${index}" aria-label="${escapeText(brand+' '+series)} ${date} ${count} 款">
-    <span class="mark">${badge(brand)}</span>
+    ${purpose?'':`<span class="mark">${badge(brand)}</span>`}
     <span class="image" data-alternate="${alternates.join(',')}">${picture}</span>
-    <span class="caption"><small><span>${year||''}</span>${purpose?`<span>${escapeText(purpose)}</span>`:''}${count} 款</small><strong>${escapeText(series)}</strong></span>
+    <span class="caption"><strong>${escapeText(series)}</strong><small>${purpose?escapeText(purpose):`${year?year+' · ':''}${count} 款`}</small></span>
     </button></article>`
 }
-function cardMarkup(index,picture,newYear,group=''){
+function cardMarkup(index,picture,newYear,group='',context=''){
   const [cat,brand,series,name,year,id,image,sport,kind,last]=records[index]
   const years=modelYear(index)
-  const short=name.replace(' - ',' ').replace('Shimano Dura-Ace','Dura-Ace')
-  return `<article class="tone${cardTone(index)}${newYear?' new-year':''}"><button class="card" data-bike="${index}" aria-label="${escapeText(brand+' '+name+' '+years)}">
-    <span class="mark">${badge(brand)}</span>
+  const grouped=context==='series'
+  const title=grouped&&name.toLowerCase().startsWith(series.toLowerCase()+' ')?name.slice(series.length+1):name
+  const short=title.replace(' - ',' ').replace('Shimano Dura-Ace','Dura-Ace')
+  return `${newYear&&grouped?`<h3 class="year-heading">${years}</h3>`:''}<article class="tone${cardTone(index)}${newYear?' new-year':''}"><button class="card" data-bike="${index}" aria-label="${escapeText(brand+' '+name+' '+years)}">
+    ${context?'':`<span class="mark">${badge(brand)}</span>`}
     <span class="image">${picture}</span>
-    <span class="caption"><small>${years}${group?`<span class="kit">${escapeText(group)}</span>`:''}${spinBikes.has(index)?'<em>3D</em>':''}</small><strong>${escapeText(short)}</strong></span>
+    <span class="caption"><strong>${escapeText(short)}</strong><small>${grouped?'':years}${group?`<span class="kit">${escapeText(group)}</span>`:''}${spinBikes.has(index)?'<em>3D</em>':''}</small></span>
     </button>${saveButton(index)}</article>`
 }

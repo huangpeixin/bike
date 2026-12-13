@@ -19,10 +19,9 @@
     <div class="filters">
       <button id="brand" aria-label="品牌">品牌</button>
       <button id="series" aria-label="返回系列列表" hidden></button>
-      <select aria-label="年份"><option value="">年份</option></select>
       <button id="refine" aria-expanded="false" aria-controls="facets">筛选</button>
     </div>
-    <div id="facets" hidden></div>
+    <div id="facets" hidden><select data-key="year" aria-label="年份"><option value="">年份</option></select></div>
   </div></header>
   <main><section class="wrap"><div class="cards" data-first>{{articles}}</div></section></main>
   <dialog></dialog>

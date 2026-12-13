@@ -243,82 +243,18 @@ function showZoom(index,openingTap){
     closeTimer=setTimeout(()=>{if(large.isConnected)history.back()},340)
   }
 }
-let related=[]
-let relatedImages
-function revealBike(strip,index){
-  const chosen=strip.querySelector(`[data-related="${index}"]`)
-  if(!chosen)return
-  const top=chosen.offsetTop-32
-  if(top<strip.scrollTop||chosen.offsetTop+chosen.offsetHeight>strip.scrollTop+strip.clientHeight){
-    strip.scrollTop=Math.max(0,top)
-  }
-}
-function showSeries(index){
-  relatedImages?.disconnect()
-  related=[]
-  const strip=dialog.querySelector('.related')
-  if(!strip||!ranked)return
-  const [,brand,series]=records[index]
-  if(!series)return
-  const family=ranked.filter(other=>{
-    const row=records[other]
-    return row[1]===brand&&row[2]===series
-  }).sort(yearOrder)
-  if(family.length<2)return
-  const line=modelLine(index)
-  const focus=filters.line||filters.query&&line&&normalize(filters.query).includes(normalize(line))&&line
-  const subset=focus?family.filter(other=>modelLine(other)===focus):[]
-  const visible=new Set(activeBikes)
-  related=subset.length?subset:!filters.saved&&visible.has(index)?family.filter(other=>visible.has(other)):family
-  strip.hidden=false
-  const groups=new Map()
-  for(const other of related){
-    const years=modelYear(other)
-    if(!groups.has(years))groups.set(years,[])
-    groups.get(years).push(other)
-  }
-  const explore=related.length<family.length||!filters.series
-  strip.innerHTML=(explore?`<button data-all-series>查看 ${escapeText(series)} 全系列 · ${family.length} 款 ›</button>`:'')+[...groups].map(([years,items])=>{
-    const buttons=items.map(other=>{
-      const fullName=records[other][3]
-      const name=fullName.toLowerCase().startsWith(series.toLowerCase()+' ')?fullName.slice(series.length+1):fullName
-      return `<button data-related="${other}" aria-pressed="${other===index}" aria-label="${escapeText(fullName)} ${years}">
-        <span class="cover">${photo(other,true,true)}</span><strong>${escapeText(name)}</strong></button>`
-    }).join('')
-    return `<div class="year-group"><h3>${years}</h3>${buttons}</div>`
-  }).join('')
-  if(!explore)revealBike(strip,index)
-  relatedImages=new IntersectionObserver(entries=>{
-    for(const {target,isIntersecting} of entries){
-      if(!isIntersecting||!target.isConnected||!target.dataset.src)continue
-      relatedImages.unobserve(target)
-      target.fetchPriority='low'
-      target.src=target.dataset.src
-      delete target.dataset.src
-    }
-  },{root:strip,rootMargin:canPreload()?'100px 0px':'0px'})
-  for(const image of strip.querySelectorAll('img[data-src]'))relatedImages.observe(image)
-  strip.onclick=event=>{
-    const button=event.target.closest('[data-related]')
-    if(button)selectRelated(Number(button.dataset.related))
-  }
-}
-function selectRelated(index){
-  if(index===undefined||current===index)return
-  history.replaceState({bike:index,related:true},'')
-  openBike(index,related.indexOf(index)<related.indexOf(current)?-1:1)
-}
 function changeBike(direction){
   if(dialog.querySelector('.zoom')||dialog.classList.contains('comparison'))return
-  if((history.state?.related||activeBikes.length<=1)&&related.length)return selectRelated(related[related.indexOf(current)+direction])
+  if(!activeBikes.includes(current))return
   const offset=activeBikes.indexOf(current)+direction
   const next=activeBikes[offset]
   if(next===undefined)return
   const grid=main.querySelector('.cards')
-  if(offset>=grid.childElementCount)appendCards()
+  if(offset>=grid.querySelectorAll('article').length)appendCards()
   history.replaceState({bike:next},'')
   openBike(next,direction)
-  const card=grid.children[offset]
+  const card=grid.querySelector(`[data-bike="${next}"]`)
+  if(!card)return
   const rect=card.getBoundingClientRect()
   if(rect.top<0||rect.bottom>innerHeight-54)window.scrollBy(0,rect.top-(innerHeight-rect.height)/2)
 }
@@ -329,7 +265,7 @@ dialog.ontouchstart=event=>{
     showZoom(current)
   }
   dialog.querySelector('.zoom')?.beginTouch(event)
-  gesture=event.touches.length===1&&!event.target.closest('.turning,.turnbar,.related,button,.zoom,a')?event.touches[0]:null
+  gesture=event.touches.length===1&&!event.target.closest('.turning,.turnbar,button,.zoom,a')?event.touches[0]:null
 }
 dialog.ontouchmove=event=>dialog.querySelector('.zoom')?.moveTouch(event)
 dialog.ontouchend=event=>{
@@ -351,7 +287,8 @@ dialog.onkeydown=event=>{
 }
 function cardHeader(index,label){
   return `<div class="cardhead"><span class="mark">${badge(records[index][1])}</span>
-    <button class="flip">${label}</button>
+    <span class="edition">${modelYear(index)}</span>
+    <button class="flip" aria-label="${label}" title="${label}"><svg viewBox="0 0 24 24"><path d="M7 6h10a4 4 0 0 1 4 4v2M17 18H7a4 4 0 0 1-4-4v-2M10 3 7 6l3 3m4 6 3 3-3 3"/></svg></button>
     ${saveButton(index)}<button class="close" aria-label="关闭">×</button></div>`
 }
 function setupFlip(){
@@ -373,14 +310,14 @@ function setupFlip(){
 function openBike(index,step=1){
   disposeViewer?.()
   disposeViewer=null
-  const strip=related.includes(index)&&dialog.querySelector('.related')
-  const scrollTop=strip?.scrollTop
+  const flipped=dialog.open&&dialog.querySelector('.faces.flipped')
   current=index
   const [cat,brand,series,name,year,id,image,sport,kind]=records[index]
   const hasViews=spinBikes.has(index)
   dialog.className=`tone${cardTone(index)}`
   dialog.setAttribute('aria-label',`${brand} ${name}`)
   const identity=`<div class="identity"><h2>${escapeText(name)}</h2></div>`
+  const explore=series&&(!filters.series||filters.line||filters.year||filters.query)&&ranked?.some(other=>other!==index&&records[other][1]===brand&&records[other][2]===series)
   dialog.innerHTML=`<div class="faces">
     <div class="detail front">${cardHeader(index,'配置')}
     <div class="cardbody">
@@ -388,22 +325,15 @@ function openBike(index,step=1){
     ${hasViews?`<button data-turn aria-pressed="false" aria-label="查看 3D 模型">3D</button>
     <div class="turnbar" hidden><button type="button" aria-label="自动旋转">▶</button><button aria-label="重置视角">↺</button></div>`:''}
     <p class="muted"></p></div>
-    ${identity}<section class="related" aria-label="同系列" hidden></section></div></div>
+    ${identity}<div class="cardfoot">${serial(index)}${explore?'<button data-all-series>完整系列 ›</button>':''}</div></div></div>
     <div class="detail back" inert>${cardHeader(index,'正面')}
     <div class="cardbody">${identity}
-    <section class="info" id="specs"><div class="placeholder" aria-busy="true"></div></section>${serial(index)}</div></div></div>`
+    <section class="info" id="specs"><div class="placeholder" aria-busy="true"></div></section></div></div></div>`
   setupFlip()
+  if(flipped)dialog.querySelector('.front .flip').click()
   if(!dialog.open)dialog.showModal()
-  else dialog.querySelector('.close').focus({preventScroll:true})
+  else dialog.querySelector('.detail:not([inert]) .close').focus({preventScroll:true})
   dialog.scrollTop=0
-  if(strip){
-    dialog.querySelector('.related').replaceWith(strip)
-    strip.querySelector('[aria-pressed=true]').ariaPressed='false'
-    const chosen=strip.querySelector(`[data-related="${index}"]`)
-    chosen.ariaPressed='true'
-    strip.scrollTop=scrollTop
-    revealBike(strip,index)
-  }else showSeries(index)
   const visual=dialog.querySelector('.visual')
   const hint=dialog.querySelector('.media p')
   if(hasViews)setupViews(index,visual,hint)
@@ -424,7 +354,7 @@ async function loadConfiguration(index,visual,step){
     if(image)await image.decode().catch(()=>{})
     setTimeout(()=>{
       if(!body.isConnected||!dialog.open||!canPreload()||dialog.querySelector('.zoom,.turning'))return
-      const items=history.state?.related?related:activeBikes
+      const items=activeBikes
       warmBike(items[items.indexOf(index)+step],{preview:false})
       visual.preload?.()
     },450)
@@ -440,8 +370,6 @@ dialog.onclose=()=>{
   if(dialog.open)return
   disposeViewer?.()
   disposeViewer=null
-  relatedImages?.disconnect()
-  related=[]
   current=null
   dialog.replaceChildren()
   if(filters.saved)render(false)

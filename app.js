@@ -191,7 +191,7 @@ function remember(){
   if(!route)return
   positions.set(route,{
     top:window.scrollY,
-    count:main.querySelector('.cards,.directory')?.childElementCount||0
+    count:main.querySelectorAll('.cards article,.directory a').length
   })
 }
 let restoreCount=0
@@ -208,8 +208,9 @@ function continuous(grid,items,markup){
   function append(){
     const block=items.slice(offset,offset+Math.max(36,restoreCount))
     restoreCount=0
+    const start=grid.childElementCount
     grid.insertAdjacentHTML('beforeend',block.map((item,position)=>markup(item,offset+position)).join(''))
-    for(let child=offset;child<offset+block.length;child++){
+    for(let child=start;child<grid.childElementCount;child++){
       const image=grid.children[child].querySelector('img[data-src]')
       if(image)imageObserver.observe(image)
     }
@@ -225,13 +226,13 @@ function continuous(grid,items,markup){
   },{rootMargin:'900px 0px'})
   append()
 }
-function cards(results,exact){
+function cards(results,exact,grouped=false){
   albumGroups=null
   activeBikes=results.sort((left,right)=>exact&&Number(exact.has(right))-Number(exact.has(left))||yearOrder(left,right))
   continuous(main.querySelector('.cards'),activeBikes,(index,position)=>{
     const previous=activeBikes[position-1]
-    const newYear=position>0&&modelYear(previous)!==modelYear(index)
-    return cardMarkup(index,photo(index,true,true),newYear,shortGroup(index))
+    const newYear=grouped&&(position===0||modelYear(previous)!==modelYear(index))
+    return cardMarkup(index,photo(index,true,true),newYear,shortGroup(index),grouped?'series':'')
   })
 }
 function album(ids,profile){
@@ -242,10 +243,10 @@ function album(ids,profile){
     const snapshot=!ranked&&firstSeries.find(([cover])=>cover===index)
     const count=snapshot?snapshot[1]:items.length
     const year=snapshot?snapshot[2]:seriesYear(items)
-    if(count===1)return cardMarkup(index,photo(index,true,true))
+    if(count===1)return cardMarkup(index,photo(index,true,true),false,'',profile?'brand':'')
     return seriesMarkup(index,photo(index,true,true),count,year,items.slice(1,3).filter(other=>records[other][6]),profile?purpose(items):'')
   })
-  if(profile&&ids.length)brandOverview(profile,ids,albumGroups)
+  if(profile&&ids.length)brandOverview(profile,albumGroups)
 }
 function directory(ids){
   const groups=new Map()
@@ -280,7 +281,7 @@ const brandButton=document.querySelector('#brand')
 const seriesButton=document.querySelector('#series')
 const savedButton=document.querySelector('#saved')
 const findButton=document.querySelector('#find')
-const yearSelect=document.querySelector('.filters select')
+const yearSelect=document.querySelector('[data-key="year"]')
 let filters={}
 let ranked
 let filterDirectory
@@ -330,7 +331,6 @@ findButton.onclick=()=>toggleSearch(search.form.hidden)
 search.form.querySelector('button').onclick=()=>filters.picker?changeFilters({picker:''}):toggleSearch(false)
 brandButton.onclick=()=>changeFilters({picker:filters.picker==='brand'?'':'brand',query:'',series:'',saved:''})
 seriesButton.onclick=()=>history.state?.fromAlbum?history.back():changeFilters({series:''})
-yearSelect.onchange=()=>changeFilters({year:yearSelect.value})
 rail.onclick=event=>{
   if(event.target.matches('button'))changeFilters({cat:event.target.dataset.cat,series:'',picker:'',brand:filters.series?'':filters.brand})
 }
@@ -374,7 +374,8 @@ function renderRoute(reset){
       rail.scrollLeft=button.offsetLeft-rail.clientWidth/2+button.offsetWidth/2
     }
   }
-  brandButton.textContent=aliases[brand]?.split(' ')[0]||brand||'品牌'
+  brandButton.textContent=brand&&!series&&query?aliases[brand]?.split(' ')[0]||brand:'品牌'
+  header.querySelector('.filters').hidden=!!picker
   seriesButton.hidden=!series||!!picker
   seriesButton.textContent=series?'‹ 返回':''
   savedButton.ariaPressed=String(!!saved)
@@ -396,7 +397,7 @@ function renderRoute(reset){
       album()
     }else{
       activeBikes=[]
-      main.innerHTML=`<section class="wrap cards skeleton pending" aria-busy="true">${'<article><div class="card"><span class="mark"></span><span class="image"></span><span class="caption"><small>&nbsp;</small><strong></strong></span></div></article>'.repeat(16)}</section>`
+      main.innerHTML=`<section class="wrap cards skeleton pending" aria-busy="true">${'<article><div class="card"><span class="mark"></span><span class="image"></span><span class="caption"><strong></strong><small>&nbsp;</small></span></div></article>'.repeat(16)}</section>`
     }
     return
   }
@@ -429,7 +430,7 @@ function renderRoute(reset){
   if(series&&brand||!saved&&result.series&&ids.length>1){
     if(!ids.length)comparison=null
     const line=seriesOverview(ids.sort(yearOrder))
-    cards(line||ids)
+    cards(line||ids,null,true)
     updateComparison()
     for(const image of main.querySelectorAll('.lines img[data-src]'))imageObserver.observe(image)
   }
@@ -541,8 +542,7 @@ async function completeAlbum(){
       albumGroups.splice(0,albumGroups.length,...groups)
       observer.observe(main.querySelector('.cards').lastElementChild)
     }else render(false)
-    if(dialog.open&&current!==null)showSeries(current)
-    else restoreBike()
+    if(!dialog.open)restoreBike()
   }catch{
     main.innerHTML='<p class="empty"><button>图册加载失败，点此重试</button></p>'
     main.querySelector('button').onclick=()=>location.reload()
