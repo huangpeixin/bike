@@ -15,8 +15,6 @@ header .filters{margin:0;gap:8px;flex-wrap:nowrap}
 header .filters button,header .filters select{height:36px;max-width:none;flex:0 1 auto;padding:0 10px;background:#ffffff10;border-radius:9px;min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 header .filters select{flex:none;width:78px}
 header .filters button:after{content:"";display:inline-block;width:5px;height:5px;border:solid currentColor;border-width:0 1px 1px 0;transform:translateY(-3px) rotate(45deg);margin-left:9px}
-header .filters label{margin-left:auto;line-height:38px;color:#c8d2df}
-header .filters input{accent-color:var(--foil)}
 header form{margin:5px 0}
 header form button{color:var(--foil)}
 main:empty{display:none}
@@ -98,7 +96,6 @@ nav .active,nav a:hover{color:var(--foil)}
   .card .mark{height:21px}
   .caption{padding:3% 6% 8%}
   .card strong{font-size:clamp(13px,3.9vw,17px)}
-  .filters label{font-size:12px}
 }
 @media(max-height:680px) and (max-width:600px){
   .heading{margin-bottom:6px}

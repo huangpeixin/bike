@@ -224,7 +224,6 @@ const seriesButton=document.querySelector('#series')
 const savedButton=document.querySelector('#saved')
 const findButton=document.querySelector('#find')
 const yearSelect=document.querySelector('.filters select')
-const withImage=document.querySelector('.filters input')
 let filters={}
 let ranked
 let filterDirectory
@@ -243,7 +242,11 @@ function changeFilters(change,replace=false){
   render()
 }
 function readFilters(){
-  if(route.startsWith('#album?'))return Object.fromEntries(new URLSearchParams(route.slice(7)))
+  if(route.startsWith('#album?')){
+    const params=new URLSearchParams(route.slice(7))
+    params.delete('photo')
+    return Object.fromEntries(params)
+  }
   const [page,cat,brand,series]=route.slice(1).split('/').map(decodeURIComponent)
   if(page==='search')return {query:cat}
   if(page==='garage')return {saved:'1'}
@@ -269,7 +272,6 @@ search.form.querySelector('button').onclick=()=>filters.picker?changeFilters({pi
 brandButton.onclick=()=>changeFilters({picker:filters.picker==='brand'?'':'brand'})
 seriesButton.onclick=()=>changeFilters({picker:filters.picker==='series'?'':'series'})
 yearSelect.onchange=()=>changeFilters({year:yearSelect.value})
-withImage.onchange=()=>changeFilters({photo:withImage.checked?'1':''})
 rail.innerHTML=['全部','公路','山地','砾石','通勤','电助力','折叠','BMX','儿童','货运','旅行','其他'].map((name,index)=>`<button data-cat="${index?index-1:''}">${name}</button>`).join('')
 rail.onclick=event=>{
   if(event.target.matches('button'))changeFilters({cat:event.target.dataset.cat,brand:'',series:'',year:'',picker:''})
@@ -294,7 +296,7 @@ function renderRoute(reset){
   observer?.disconnect()
   clearTimeout(searchTimer)
   filters=readFilters()
-  const {cat,brand,series,query='',picker,year,photo,saved}=filters
+  const {cat,brand,series,query='',picker,year,saved}=filters
   if(reset)dialog.close()
   header.classList.remove('away')
   for(const button of rail.children){
@@ -308,7 +310,6 @@ function renderRoute(reset){
   seriesButton.hidden=!brand
   seriesButton.textContent=series||'系列'
   savedButton.ariaPressed=String(!!saved)
-  withImage.checked=!!photo
   search.form.hidden=!picker&&!query&&document.activeElement!==search
   search.placeholder=picker?`查找${picker==='brand'?'品牌':'系列'}`:'品牌、系列或型号'
   findButton.ariaExpanded=String(!search.form.hidden)
@@ -341,7 +342,7 @@ function renderRoute(reset){
   const years=new Set()
   const ids=ranked.filter(index=>{
     const row=records[index]
-    if(cat&&row[0]!==Number(cat)||saved&&!garage.has(row[5])||photo&&!row[6])return false
+    if(cat&&row[0]!==Number(cat)||saved&&!garage.has(row[5]))return false
     if(picker!=='brand'&&brand&&brand!==row[1])return false
     if(!picker&&series&&series!==row[2])return false
     const inYear=value=>Number(value)>=row[4]&&Number(value)<=(row[9]||row[4])
