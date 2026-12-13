@@ -210,9 +210,9 @@ function continuous(grid,items,markup){
   },{rootMargin:'900px 0px'})
   append()
 }
-function cards(results){
+function cards(results,exact){
   albumGroups=null
-  activeBikes=results.sort(yearOrder)
+  activeBikes=results.sort((left,right)=>exact&&Number(exact.has(right))-Number(exact.has(left))||yearOrder(left,right))
   continuous(main.querySelector('.cards'),activeBikes,(index,position)=>{
     const previous=activeBikes[position-1]
     const newYear=position>0&&modelYear(previous)!==modelYear(index)
@@ -227,6 +227,7 @@ function album(ids){
     const snapshot=!ranked&&firstSeries.find(([cover])=>cover===index)
     const count=snapshot?snapshot[1]:items.length
     const year=snapshot?snapshot[2]:seriesYear(items)
+    if(count===1)return cardMarkup(index,photo(index,true,true))
     return seriesMarkup(index,photo(index,true,true),count,year,items.slice(1,3).filter(other=>records[other][6]))
   })
 }
@@ -266,6 +267,7 @@ let ranked
 let filterDirectory
 function linkTo(change){
   const params=new URLSearchParams()
+  if('series' in change&&!('line' in change))change={...change,line:''}
   for(const [key,value] of Object.entries({...filters,...change})){
     if(value)params.set(key,value)
   }
@@ -282,7 +284,9 @@ function readFilters(){
   if(route.startsWith('#album?')){
     const params=new URLSearchParams(route.slice(7))
     params.delete('photo')
-    return Object.fromEntries(params)
+    const result=Object.fromEntries(params)
+    if(result.series)result.series=catalogSeries(result.brand,result.series)
+    return result
   }
   const [page,cat,brand,series]=route.slice(1).split('/').map(decodeURIComponent)
   if(page==='search')return {query:cat}
@@ -302,14 +306,14 @@ function toggleSearch(open){
   if(open)search.focus()
   else if(filters.query)changeFilters({query:''},true)
 }
-savedButton.onclick=()=>changeFilters({saved:filters.saved?'':'1',picker:'',series:'',brand:filters.series?'':filters.brand})
+savedButton.onclick=()=>changeFilters({saved:filters.saved?'':'1',picker:'',series:'',brand:'',year:'',cat:'',query:'',power:'',material:'',use:''})
 findButton.onclick=()=>toggleSearch(search.form.hidden)
 search.form.querySelector('button').onclick=()=>filters.picker?changeFilters({picker:''}):toggleSearch(false)
 brandButton.onclick=()=>changeFilters({picker:filters.picker==='brand'?'':'brand'})
 seriesButton.onclick=()=>history.state?.fromAlbum?history.back():changeFilters({series:''})
 yearSelect.onchange=()=>changeFilters({year:yearSelect.value})
 rail.onclick=event=>{
-  if(event.target.matches('button'))changeFilters({cat:event.target.dataset.cat,brand:'',series:'',year:'',picker:''})
+  if(event.target.matches('button'))changeFilters({cat:event.target.dataset.cat,series:'',picker:'',brand:filters.series?'':filters.brand})
 }
 let lastTop=0
 window.addEventListener('scroll',()=>{
@@ -336,9 +340,12 @@ function render(reset=true){
 function renderRoute(reset){
   observer?.disconnect()
   clearTimeout(searchTimer)
+  const previousFilters=filters
   filters=readFilters()
+  if(previousFilters.brand!==filters.brand||previousFilters.series!==filters.series||filters.picker)comparison=null
   if(filters.picker==='series')Object.assign(filters,{picker:'',series:''})
   const {cat,brand,series,query='',picker,year,saved}=filters
+  updateFacets()
   if(reset)dialog.close()
   header.classList.remove('away')
   for(const button of rail.children){
@@ -350,7 +357,7 @@ function renderRoute(reset){
   }
   brandButton.textContent=aliases[brand]?.split(' ')[0]||brand||'品牌'
   seriesButton.hidden=!series||!!picker
-  seriesButton.textContent=series?'‹ '+series:''
+  seriesButton.textContent=series?'‹ 返回':''
   savedButton.ariaPressed=String(!!saved)
   search.form.hidden=!picker&&!query&&document.activeElement!==search
   search.placeholder=picker?`查找${picker==='brand'?'品牌':'系列'}`:'品牌、系列或型号'
@@ -381,16 +388,20 @@ function renderRoute(reset){
       return normalize([brand,aliases[brand]||'',name,series,types[cat],year,last,sport,kind,facts?.join('|')].join('|'))
     })
   }
-  const years=new Set()
-  const ids=ranked.filter(index=>{
+  const matches=ranked.filter(index=>{
     const row=records[index]
-    if(cat&&row[0]!==Number(cat)||saved&&!garage.has(row[5]))return false
+    if(!matchesType(index,cat)||!matchesFacets(index)||saved&&!garage.has(row[5]))return false
     if(picker!=='brand'&&brand&&brand!==row[1])return false
     if(!picker&&series&&series!==row[2])return false
     const inYear=value=>Number(value)>=row[4]&&Number(value)<=(row[9]||row[4])
-    if(!terms.every(term=>/^(199[89]|20[012]\d)$/.test(term)?inYear(term):keys[index].includes(term)))return false
+    return terms.every(term=>yearTerm.test(term)?inYear(term):keys[index].includes(term))
+  })
+  const result=searchMatches(matches,terms)
+  const years=new Set()
+  const ids=result.ids.filter(index=>{
+    const row=records[index]
     if(row[4])for(let date=row[4];date<=(row[9]||row[4]);date++)years.add(date)
-    return !year||inYear(year)
+    return !year||Number(year)>=row[4]&&Number(year)<=(row[9]||row[4])
   })
   if(year&&/^\d{4}$/.test(year))years.add(Number(year))
   yearSelect.innerHTML='<option value="">年份</option>'+[...years].sort((left,right)=>right-left).map(date=>`<option>${date}</option>`).join('')
@@ -398,7 +409,14 @@ function renderRoute(reset){
   if(picker)return directory(ids)
   const empty=saved&&!garage.size?'车库还没有收藏':'没有匹配的车型'
   main.innerHTML=`<section class="wrap"><div class="cards"></div><div class="empty" ${ids.length?'hidden':''}>${empty}<br><a href="#home">查看全部</a></div></section>`
-  if(series&&brand)cards(ids)
+  if(series&&brand){
+    if(!ids.length)comparison=null
+    const line=seriesOverview(ids.sort(yearOrder))
+    cards(line||ids)
+    updateComparison()
+    for(const image of main.querySelectorAll('.lines img[data-src]'))imageObserver.observe(image)
+  }
+  else if(saved||result.direct)cards(ids,result.exact)
   else album(ids)
 }
 function sortBikes(ids){
@@ -415,13 +433,30 @@ document.addEventListener('click',event=>{
   }
   const button=event.target.closest('button')
   if(!button)return
+  if(button.hasAttribute('data-compare')){
+    comparison=comparison?null:[]
+    updateComparison()
+    return
+  }
+  if(button.hasAttribute('data-line')){
+    const hash=linkTo({line:button.dataset.line})
+    history.replaceState(history.state,'',hash)
+    render()
+    return
+  }
+  if(button.hasAttribute('data-all-series')){
+    fullSeries(dialog.open?current:activeBikes[0])
+    return
+  }
   if(button.hasAttribute('data-series')){
     const [,brand,series]=records[Number(button.dataset.series)]
-    history.pushState({fromAlbum:true},'',linkTo({brand,series,picker:''}))
+    const query=normalize(filters.query||'')===normalize(series)?'':filters.query
+    history.pushState({fromAlbum:true},'',linkTo({brand,series,picker:'',query}))
     render()
   }
   if(button.hasAttribute('data-bike')){
     const index=Number(button.dataset.bike)
+    if(comparison)return compareBike(index)
     history.pushState({bike:index},'')
     openBike(index)
   }
@@ -455,6 +490,7 @@ document.addEventListener('keydown',event=>{
 })
 window.addEventListener('popstate',event=>{
   if((location.hash||'#home')!==route)render()
+  if(event.state?.pair)return showComparison(event.state.pair)
   if(event.state?.bike!==undefined&&records[event.state.bike]){
     if(dialog.open&&current===event.state.bike){
       dialog.querySelector('.zoom')?.remove()
@@ -476,9 +512,7 @@ async function completeAlbum(){
     records=bikes
     regional=domesticSpecs
     Object.assign(aliases,domesticAliases)
-    for(const row of records){
-      if(!row[6]&&regional[row[5]]?.[3])row[6]=regional[row[5]][3]
-    }
+    prepareCatalog(records,regional)
     ranked=popular(records.map((row,index)=>index))
     const groups=route==='#home'&&groupSeries(ranked)
     if(groups&&albumGroups?.every(([index],offset)=>groups[offset][0]===index)){

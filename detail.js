@@ -260,11 +260,16 @@ function showSeries(index){
   if(!strip||!ranked)return
   const [,brand,series]=records[index]
   if(!series)return
-  related=ranked.filter(other=>{
+  const family=ranked.filter(other=>{
     const row=records[other]
     return row[1]===brand&&row[2]===series
   }).sort(yearOrder)
-  if(related.length<2)return
+  if(family.length<2)return
+  const line=modelLine(index)
+  const focus=filters.line||filters.query&&line&&normalize(filters.query).includes(normalize(line))&&line
+  const subset=focus?family.filter(other=>modelLine(other)===focus):[]
+  const visible=new Set(activeBikes)
+  related=subset.length?subset:!filters.saved&&visible.has(index)?family.filter(other=>visible.has(other)):family
   strip.hidden=false
   const groups=new Map()
   for(const other of related){
@@ -272,7 +277,8 @@ function showSeries(index){
     if(!groups.has(years))groups.set(years,[])
     groups.get(years).push(other)
   }
-  strip.innerHTML=[...groups].map(([years,items])=>{
+  const explore=related.length<family.length||!filters.series
+  strip.innerHTML=(explore?`<button data-all-series>查看 ${escapeText(series)} 全系列 · ${family.length} 款 ›</button>`:'')+[...groups].map(([years,items])=>{
     const buttons=items.map(other=>{
       const fullName=records[other][3]
       const name=fullName.toLowerCase().startsWith(series.toLowerCase()+' ')?fullName.slice(series.length+1):fullName
@@ -281,7 +287,7 @@ function showSeries(index){
     }).join('')
     return `<div class="year-group"><h3>${years}</h3>${buttons}</div>`
   }).join('')
-  revealBike(strip,index)
+  if(!explore)revealBike(strip,index)
   relatedImages=new IntersectionObserver(entries=>{
     for(const {target,isIntersecting} of entries){
       if(!isIntersecting||!target.isConnected||!target.dataset.src)continue
@@ -303,8 +309,8 @@ function selectRelated(index){
   openBike(index,related.indexOf(index)<related.indexOf(current)?-1:1)
 }
 function changeBike(direction){
-  if(dialog.querySelector('.zoom'))return
-  if(history.state?.related&&related.length)return selectRelated(related[related.indexOf(current)+direction])
+  if(dialog.querySelector('.zoom')||dialog.classList.contains('comparison'))return
+  if((history.state?.related||activeBikes.length<=1)&&related.length)return selectRelated(related[related.indexOf(current)+direction])
   const offset=activeBikes.indexOf(current)+direction
   const next=activeBikes[offset]
   if(next===undefined)return

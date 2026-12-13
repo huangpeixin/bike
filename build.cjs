@@ -1,6 +1,7 @@
 const fs=require('node:fs')
 const vm=require('node:vm')
 const sharp=require('sharp')
+const {gunzipSync}=require('node:zlib')
 const {transformSync,buildSync}=require('esbuild')
 process.chdir(__dirname)
 const read=file=>fs.readFileSync(file,'utf8')
@@ -22,15 +23,38 @@ async function buildThumbnails(rows,source){
   await Promise.all(Array.from({length:4},resize))
 }
 
+function buildAttributes(rows,domestic){
+  let specs
+  return rows.map(([cat,,,,,id],index)=>{
+    const regional=id.startsWith('cn:')
+    if(!regional&&index%250===0){
+      const encoded=read(`data/${index/250}.js`).split('"')[1]
+      specs=JSON.parse(gunzipSync(Buffer.from(encoded,'base64')))
+    }
+    const spec=regional?null:specs[index%250]
+    const drive=spec?.propulsion||[]
+    const power=cat===4||drive.some(value=>['pedal-assist','throttle'].includes(value))?1:drive.length?2:0
+    const frame=spec?.frame
+    const description=regional?domestic[id]?.[2].find(([key])=>key==='车架')?.[1]:frame?.material_detail
+    let material={aluminum:1,steel:2,titanium:3,composite:4,magnesium:6}[frame?.material]||0
+    if(!material||material===4){
+      if(/碳纤|碳素|全碳|\bcarbon\b/i.test(description))material=5
+      else if(regional&&/铝合金/.test(description))material=1
+      else if(regional&&/钛合金/.test(description))material=3
+      else if(regional&&/铬钼钢|高碳钢/.test(description))material=2
+    }
+    return (power*10+material).toString(36)
+  }).join('')
+}
 async function build(){
   buildSync({absWorkingDir:__dirname,entryPoints:['viewer.js'],outfile:'viewer.bundle.js',bundle:true,minify:true,target:'es2022',nodePaths:require.resolve.paths('three')})
   const data=join(['picks.js','assets.js','catalog.js','china.js','card.js'])
-  const [rows,firstSeries,heart,render,coverPath,thumbnailSource]=vm.runInNewContext(`${data}
+  const [rows,firstSeries,heart,render,coverPath,thumbnailSource,domestic]=vm.runInNewContext(`${data}
     const records=bikes,garage=new Set()
     extraCovers.forEach(index=>thumbnails.add(index))
-    for(const row of records)if(!row[6]&&domesticSpecs[row[5]]?.[3])row[6]=domesticSpecs[row[5]][3]
+    prepareCatalog(records,domesticSpecs)
     const groups=groupSeries(new Set([...featured,...bikes.keys()])).slice(0,36)
-    ;[bikes,groups.map(items=>[items[0],items.length,seriesYear(items)]),heart,(index,src,count,year)=>seriesMarkup(index,firstPhoto(index,src),count,year),coverPath,thumbnailSource]`)
+    ;[bikes,groups.map(items=>[items[0],items.length,seriesYear(items)]),heart,(index,src,count,year)=>seriesMarkup(index,firstPhoto(index,src),count,year),coverPath,thumbnailSource,domesticSpecs]`)
   await buildThumbnails(rows,thumbnailSource)
   const ids=firstSeries.map(([index])=>index)
   const firstCards=Object.fromEntries(ids.map(index=>[index,rows[index]]))
@@ -49,7 +73,8 @@ async function build(){
     firstSeries:JSON.stringify(firstSeries),
     types:['全部','公路','山地','砾石','通勤','电助力','折叠','BMX','儿童','货运','旅行','其他'].map((name,index)=>`<button aria-pressed="${!index}" data-cat="${index?index-1:''}">${name}</button>`).join(''),
     styles:compact(['style.css','album.css'],'css'),
-    scripts:compact(['picks.js','assets.js','card.js','framing.js','app.js','detail.js'],'js'),
+    attributes:buildAttributes(rows,domestic),
+    scripts:compact(['picks.js','assets.js','card.js','framing.js','discovery.js','app.js','detail.js'],'js'),
     firstCards:JSON.stringify(firstCards).replace(/</g,'\\u003c'),
     articles:articles.join(''),
     allYears:JSON.stringify([...years].sort((left,right)=>right-left))
