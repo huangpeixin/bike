@@ -330,6 +330,7 @@ dialog.onkeydown=event=>{
 async function openBike(index,step=1){
   disposeViewer?.()
   disposeViewer=null
+  const preview=document.querySelector(`img[data-photo="${index}"]:not(.loading)`)?.currentSrc
   const strip=related.includes(index)&&dialog.querySelector('.related')
   const scrollLeft=strip?.scrollLeft
   current=index
@@ -340,7 +341,7 @@ async function openBike(index,step=1){
   dialog.innerHTML=`<div class="detail">
     <div class="cardhead"><span class="mark">${badge(brand)}</span>${saveButton(index)}<button class="close" aria-label="关闭">×</button></div>
     <div class="cardbody">
-    <div class="media"><div class="visual">${photo(index,false,true)}</div>
+    <div class="media"><div class="visual">${photo(index,false)}</div>
     ${hasViews?`<button data-turn aria-pressed="false" aria-label="查看 3D 模型">3D</button>
     <div class="turnbar" hidden><button type="button" aria-label="自动旋转">▶</button><button aria-label="重置视角">↺</button></div>`:''}
     <p class="muted"></p></div>
@@ -362,6 +363,7 @@ async function openBike(index,step=1){
   }else showSeries(index)
   dialog.querySelector('.close').onclick=()=>history.back()
   const visual=dialog.querySelector('.visual')
+  if(preview)visual.style.setProperty('--preview',`url("${preview}")`)
   const hint=dialog.querySelector('.media p')
   if(hasViews)setupViews(index,visual,hint)
   visual.onclick=event=>{

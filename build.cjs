@@ -7,15 +7,31 @@ const read=file=>fs.readFileSync(file,'utf8')
 const join=files=>files.map(read).join('\n')
 const compact=(files,loader)=>transformSync(join(files),{loader,minify:true,charset:'utf8',target:'es2022'}).code
 
+async function buildThumbnails(rows,source){
+  fs.mkdirSync('small',{recursive:true})
+  const queue=rows.entries()
+  async function resize(){
+    for(const [index,row] of queue){
+      const input=source(index,row)
+      if(!input)continue
+      const output=`small/${index}.webp`
+      if(fs.existsSync(output)&&fs.statSync(output).mtimeMs>=fs.statSync(input).mtimeMs)continue
+      await sharp(input).resize({width:360,height:270,fit:'inside',withoutEnlargement:true}).webp({quality:73}).toFile(output)
+    }
+  }
+  await Promise.all(Array.from({length:4},resize))
+}
+
 async function build(){
   buildSync({absWorkingDir:__dirname,entryPoints:['viewer.js'],outfile:'viewer.bundle.js',bundle:true,minify:true,target:'es2022',nodePaths:require.resolve.paths('three')})
   const data=join(['picks.js','assets.js','catalog.js','china.js','card.js'])
-  const [rows,firstSeries,heart,render,coverPath]=vm.runInNewContext(`${data}
+  const [rows,firstSeries,heart,render,coverPath,thumbnailSource]=vm.runInNewContext(`${data}
     const records=bikes,garage=new Set()
     extraCovers.forEach(index=>thumbnails.add(index))
     for(const row of records)if(!row[6]&&domesticSpecs[row[5]]?.[3])row[6]=domesticSpecs[row[5]][3]
     const groups=groupSeries(new Set([...featured,...bikes.keys()])).slice(0,36)
-    ;[bikes,groups.map(items=>[items[0],items.length,seriesYear(items)]),heart,(index,src,count,year)=>seriesMarkup(index,firstPhoto(index,src),count,year),coverPath]`)
+    ;[bikes,groups.map(items=>[items[0],items.length,seriesYear(items)]),heart,(index,src,count,year)=>seriesMarkup(index,firstPhoto(index,src),count,year),coverPath,thumbnailSource]`)
+  await buildThumbnails(rows,thumbnailSource)
   const ids=firstSeries.map(([index])=>index)
   const firstCards=Object.fromEntries(ids.map(index=>[index,rows[index]]))
   const articles=[]
@@ -29,6 +45,7 @@ async function build(){
   }
   const values={
     heart,
+    extraSmall:JSON.stringify(fs.readdirSync('small').filter(name=>/^\d+\.webp$/.test(name)).map(name=>parseInt(name,10)).filter(index=>rows[index]&&!thumbnailSource(index,rows[index]))),
     firstSeries:JSON.stringify(firstSeries),
     types:['全部','公路','山地','砾石','通勤','电助力','折叠','BMX','儿童','货运','旅行','其他'].map((name,index)=>`<button aria-pressed="${!index}" data-cat="${index?index-1:''}">${name}</button>`).join(''),
     styles:compact(['style.css','album.css'],'css'),

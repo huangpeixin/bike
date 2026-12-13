@@ -3,6 +3,10 @@ const local = new Set([...picks.flat(),12077,12667,12668,12675,133,13648,13672,1
 const featured = [...new Set([6765,60880,27658,73704,60995,5234,67097,73699,8708,40671,73720,66975,12638,27675,67030,73663,73692,73718,...local])]
 const featuredBrands=['Giant','Xds','Specialized','Trek','Merida Bikes','Pardus','UCC','Camp','Winspace','Trinx','Missile']
 const coverPath=(index,row)=>local.has(index)?`photos/${index}.webp`:row[6]
+function thumbnailSource(index,row){
+  if(local.has(index)||row[6]?.startsWith('china/'))return coverPath(index,row)
+  return thumbnails.has(index)?`covers/${index}.webp`:''
+}
 const escapeText=value=>String(value??'').replace(/[&<>"']/g,letter=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[letter]))
 const heart='<svg viewBox="0 0 24 24"><path d="M12 21 3.8 13C-2 6 6 0 12 6.7 18 0 26 6 20.2 13Z"/></svg>'
 const cardTone=index=>({6765:0,60880:1,27658:2,60995:3,5234:4,67097:5})[index]??index%6
@@ -44,11 +48,11 @@ function seriesMarkup(index,picture,count,year,alternates=[]){
     <span class="caption"><small><span>${year||''}</span>${count} 款</small><strong>${escapeText(series)}</strong></span>
     </button></article>`
 }
-function cardMarkup(index,picture){
+function cardMarkup(index,picture,newYear){
   const [cat,brand,series,name,year,id,image,sport,kind,last]=records[index]
   const years=last&&last!==year?`${year}–${last}`:year||'年款待核'
   const short=name.replace(' - ',' ').replace('Shimano Dura-Ace','Dura-Ace')
-  return `<article class="tone${cardTone(index)}"><button class="card" data-bike="${index}" aria-label="${escapeText(brand+' '+name+' '+years)}">
+  return `<article class="tone${cardTone(index)}${newYear?' new-year':''}"><button class="card" data-bike="${index}" aria-label="${escapeText(brand+' '+name+' '+years)}">
     <span class="mark">${badge(brand)}</span>
     <span class="image">${picture}</span>
     <span class="caption"><small>${years}${spinBikes.has(index)?'<em>3D</em>':''}</small><strong>${escapeText(short)}</strong></span>

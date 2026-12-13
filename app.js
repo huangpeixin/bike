@@ -87,16 +87,18 @@ function resetImages(){
 function photoSource(index,preview){
   const row=records[index]
   const original=/^(china\/|https:\/\/)/.test(row[6])?row[6]:`https://bikebook.bikeindex.org/${row[6]}`
-  const thumb=thumbnails.has(index)?`covers/${index}.webp`:''
-  const url=local.has(index)?`photos/${index}.webp`:preview&&thumb?thumb:original
-  const fallback=url===original?thumb||regional[row[5]]?.[3]||'':original
-  return {url,fallback}
+  const full=local.has(index)?coverPath(index,row):original
+  const small=extraSmall.has(index)||thumbnailSource(index,row)?`small/${index}.webp`:
+    original.startsWith('https://bikebook.bikeindex.org/')?`https://wsrv.nl/?url=${encodeURIComponent(original.slice(8))}&w=360&h=270&fit=inside&output=webp&q=73`:
+    original.replace(/@\d+w$/,'@360w')
+  if(preview)return {url:small,fallback:full}
+  return {url:full,fallback:local.has(index)?original:regional[row[5]]?.[3]||small}
 }
 function photo(index,lazy=true,preview=false){
   if(!records[index][6]) return '<span class="muted">暂无实车图</span>'
   if(preview&&lazy&&firstImages[index])return firstPhoto(index,firstImages[index])
   const {url,fallback}=photoSource(index,preview)
-  return `<img class="loading" decoding="async" referrerpolicy="no-referrer" data-photo="${index}" data-fallback="${escapeText(fallback===url?'':fallback)}" ${lazy?'data-src':'src'}="${escapeText(url)}">`
+  return `<img class="loading" decoding="async" ${preview?'':'fetchpriority="high"'} referrerpolicy="no-referrer" data-photo="${index}" data-fallback="${escapeText(fallback===url?'':fallback)}" ${lazy?'data-src':'src'}="${escapeText(url)}">`
 }
 document.addEventListener('load',event=>{
   const image=event.target
@@ -130,7 +132,7 @@ document.addEventListener('error',event=>{
     message.textContent=event.target.classList.contains('badge')?event.target.alt:retry?'实车图加载失败，点此重试':'实车图加载失败'
     if(retry){
       const index=Number(event.target.dataset.photo)
-      message.onclick=()=>retry.innerHTML=photo(index,false,true)
+      message.onclick=()=>retry.innerHTML=photo(index,false)
     }
     event.target.replaceWith(message)
     if(loadingImages.delete(event.target))drainImages()
@@ -184,7 +186,7 @@ function continuous(grid,items,markup){
   function append(){
     const block=items.slice(offset,offset+Math.max(36,restoreCount))
     restoreCount=0
-    grid.insertAdjacentHTML('beforeend',block.map(markup).join(''))
+    grid.insertAdjacentHTML('beforeend',block.map((item,position)=>markup(item,offset+position)).join(''))
     for(let child=offset;child<offset+block.length;child++){
       const image=grid.children[child].querySelector('img[data-src]')
       if(image)imageObserver.observe(image)
@@ -203,8 +205,13 @@ function continuous(grid,items,markup){
 }
 function cards(results){
   albumGroups=null
-  activeBikes=results
-  continuous(main.querySelector('.cards'),results,index=>cardMarkup(index,photo(index,true,true)))
+  activeBikes=results.sort((left,right)=>lastYear(right)-lastYear(left)||records[right][4]-records[left][4]||
+    Number(spinBikes.has(right))-Number(spinBikes.has(left))||coverOrder(left,right))
+  continuous(main.querySelector('.cards'),activeBikes,(index,position)=>{
+    const previous=activeBikes[position-1]
+    const newYear=position>0&&(records[previous][4]!==records[index][4]||lastYear(previous)!==lastYear(index))
+    return cardMarkup(index,photo(index,true,true),newYear)
+  })
 }
 function album(ids){
   activeBikes=[]
@@ -385,7 +392,7 @@ function renderRoute(reset){
   if(picker)return directory(ids)
   const empty=saved&&!garage.size?'车库还没有收藏':'没有匹配的车型'
   main.innerHTML=`<section class="wrap"><div class="cards"></div><div class="empty" ${ids.length?'hidden':''}>${empty}<br><a href="#home">查看全部</a></div></section>`
-  if(series&&brand)cards(sortBikes(ids).sort((left,right)=>Number(spinBikes.has(right))-Number(spinBikes.has(left))))
+  if(series&&brand)cards(ids)
   else album(ids)
 }
 function sortBikes(ids){
