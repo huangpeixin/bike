@@ -4,30 +4,38 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Bike · 自行车图册</title>
+  <link rel="license" href="README.md">
   <link rel="preload" href="catalog.js" as="script" fetchpriority="high">
   <link rel="stylesheet" href="style.css?v=5">
-  <link rel="stylesheet" href="album.css?v=7">
+  <link rel="stylesheet" href="album.css?v=9">
   <script defer src="catalog.js"></script>
   <script defer src="picks.js"></script>
   <script defer src="assets.js?v=6"></script>
   <script defer src="china.js?v=8"></script>
-  <script defer src="app.js?v=8"></script>
-  <script defer src="detail.js?v=8"></script>
+  <script defer src="app.js?v=9"></script>
+  <script defer src="detail.js?v=9"></script>
 </head>
 <body>
   <header><div class="wrap">
-    <nav>
-      <a href="#home">图鉴</a>
-      <a href="#types">车型</a>
-      <a href="#brands">品牌</a>
-      <a href="#garage">车库</a>
-    </nav>
-    <form id="search" hidden><input aria-label="搜索车型" type="search" placeholder="品牌、系列或型号" autocomplete="off" enterkeyhint="search"></form>
+    <div class="rail">
+      <div id="types" aria-label="车型"></div>
+      <button id="find" aria-label="搜索" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
+      <button id="saved" aria-label="我的车库" aria-pressed="false"></button>
+    </div>
+    <form id="search" hidden><input aria-label="搜索车型" type="search" placeholder="品牌、系列或型号" autocomplete="off" enterkeyhint="search"><button type="button">取消</button></form>
+    <div class="filters">
+      <button id="brand" aria-label="品牌">品牌</button>
+      <button id="series" aria-label="系列" hidden>系列</button>
+      <select aria-label="年份"><option value="">年份</option></select>
+      <label><input type="checkbox"> 仅看有图</label>
+    </div>
   </div></header>
-  <main><p class="empty" role="status">正在打开图册…</p></main>
+  <main><section class="wrap cards skeleton" aria-busy="true"></section></main>
   <dialog></dialog>
   <output hidden></output>
   <script>
+    if(location.hash.startsWith('#search/')||new URLSearchParams(location.hash.split('?')[1]).has('query'))document.querySelector('#search').hidden=false
+    document.querySelector('.skeleton').innerHTML='<article><div class="card"><span class="mark"></span><span class="image"></span><span class="caption"><small>&nbsp;</small><strong></strong></span></div></article>'.repeat(16)
     window.addEventListener('error',event=>{
       if(event.target.tagName!=='SCRIPT'||!event.target.defer)return
       document.querySelector('main').innerHTML='<p class="empty"><button>图册加载失败，点此重试</button></p>'

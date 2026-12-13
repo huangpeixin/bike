@@ -1,5 +1,23 @@
 body{--paper:#f5f6f8;--foil:#efcd91;--cloth:#1c2939;background:var(--cloth)}
-main{padding-top:20px}
+main{padding-top:0}
+header{position:sticky;top:0;background:var(--cloth);color:var(--paper);z-index:4;transition:transform .18s}
+header.away:not(:has(:focus-visible)){transform:translateY(-101%)}
+header .wrap{gap:0;padding:4px 0 10px}
+.rail,#types,header .filters{display:flex;align-items:center;width:100%;height:44px}
+.rail button{height:44px;flex:none;min-width:40px}
+#types{overflow:auto;scrollbar-width:none;position:relative;gap:18px;mask-image:linear-gradient(90deg,black 94%,transparent);padding-right:20px}
+#types button{color:#abb9ca;font-weight:600;min-width:32px;position:relative}
+#types button[aria-pressed=true],#find[aria-expanded=true],#saved[aria-pressed=true]{color:var(--foil)}
+#types button[aria-pressed=true]:after{content:"";position:absolute;bottom:3px;height:2px;border-radius:2px;left:20%;right:20%;background:currentColor}
+#saved[aria-pressed=true] svg{fill:currentColor}
+header .filters{margin:0;gap:8px;flex-wrap:nowrap}
+header .filters button,header .filters select{height:36px;max-width:none;flex:0 1 auto;padding:0 10px;background:#ffffff10;border-radius:9px;min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+header .filters select{flex:none;width:78px}
+header .filters button:after{content:"";display:inline-block;width:5px;height:5px;border:solid currentColor;border-width:0 1px 1px 0;transform:translateY(-3px) rotate(45deg);margin-left:9px}
+header .filters label{margin-left:auto;line-height:38px;color:#c8d2df}
+header .filters input{accent-color:var(--foil)}
+header form{margin:5px 0}
+header form button{color:var(--foil)}
 main:empty{display:none}
 .wrap{max-width:1040px}
 .heading,.heading a,.empty,.empty a,nav a{color:var(--paper)}
@@ -34,10 +52,24 @@ article .save:not(.wide){background:transparent}
 .cardhead button:is(.save,.close){background:transparent}
 .cardbody{touch-action:pan-y pinch-zoom}
 .visual img{-webkit-user-drag:none;user-select:none}
-img[data-src]{visibility:hidden}
+img.loading{visibility:hidden}
+body:has(.skeleton) header .wrap{visibility:hidden}
+body:has(.skeleton) header:before{content:"";position:absolute;inset:15px max(3%,(100% - 1040px)/2);background:linear-gradient(#43505f 0 0) left top/76% 17px no-repeat,linear-gradient(#43505f 0 0) left bottom/48% 27px no-repeat}
 .image,.cover,.visual{position:relative}
-:is(.image,.cover,.visual,.zoom):has(img.loading)::after{content:"加载中…";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#57616f;font-size:12px;animation:waitForPhoto .45s step-end}
-@keyframes waitForPhoto{from{opacity:0}to{opacity:1}}
+.skeleton .card,.skeleton .caption{background:#e7eaed}
+.skeleton .mark,.skeleton small,.skeleton strong,.skeleton .image,.placeholder,:is(.image,.cover,.visual,.zoom):has(img.loading)::after,.visual.waiting:after{background:linear-gradient(110deg,#d1d6dc 30%,#e3e6e9 48%,#d1d6dc 65%);background-size:240% 100%;animation:shimmer 1.6s linear infinite;border-radius:6px}
+.skeleton .image{width:100%;background-clip:content-box}
+.skeleton small{width:25%}
+.skeleton strong{width:78%}
+.caption small{height:1.25em}
+.card strong{height:2.3em}
+.placeholder{height:144px}
+:is(.image,.cover,.visual,.zoom):has(img.loading)::after,.visual.waiting:after{content:"";position:absolute;inset:6% 5%;pointer-events:none}
+@keyframes shimmer{to{background-position:-170% 0}}
+@media(prefers-reduced-motion:reduce){
+  header{transition:none}
+  .skeleton *,.placeholder,:is(.image,.cover,.visual,.zoom)::after{animation:none!important}
+}
 article:has(.save[aria-pressed=true]){box-shadow:0 0 0 2px var(--foil)}
 .cardfoot{border:0}
 .info dl{margin-top:10px}
@@ -47,9 +79,8 @@ article:has(.save[aria-pressed=true]){box-shadow:0 0 0 2px var(--foil)}
 nav a{color:#aab6c6}
 nav .active,nav a:hover{color:var(--foil)}
 @media(max-width:760px){
-  body{padding-bottom:calc(54px + env(safe-area-inset-bottom))}
+  body{padding-bottom:env(safe-area-inset-bottom)}
   .wrap{width:94%}
-  main{padding-top:14px}
   .heading{margin-bottom:10px}
   .cards,.cats,.directory{gap:10px}
   nav{background:var(--cloth);border:0;gap:0;padding:0 0 env(safe-area-inset-bottom);backdrop-filter:none}
@@ -67,7 +98,6 @@ nav .active,nav a:hover{color:var(--foil)}
   .filters label{font-size:12px}
 }
 @media(max-height:680px) and (max-width:600px){
-  main{padding-top:9px}
   .heading{margin-bottom:6px}
   .image{height:16dvh}
   .caption{padding:2% 5% 5%}

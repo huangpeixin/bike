@@ -3,19 +3,6 @@ const activities={
   'mtb':'山地骑行','mtb-trail-all-mountain':'林道 / 全山地','mtb-cross-country':'山地越野 XC','mtb-enduro':'山地耐力赛','mtb-downhill':'山地速降','mtb-freeride':'自由骑','mtb-bikepacking':'山地旅行',
   'atb-gravel':'砾石骑行','atb-cyclocross':'公路越野','atb':'全地形','commuting':'城市通勤','bmx':'BMX','bmx-race':'小轮车竞速','bmx-freestyle':'自由式小轮车','dj':'土坡腾跃','cargo':'货运','dirt-travel':'非铺装旅行'
 }
-const blurbs=[
-  '公路车以铺装路面的骑行效率为主。选车时可结合车架前伸量和堆高，判断上身需要前倾多少。',
-  '山地车面向林道、碎石和起伏路面。避震行程和轮胎宽度会影响越障能力与操控感。',
-  '适合在铺装路和砂石路之间切换。想走更松软的路面，可以重点看胎宽和低速齿比。',
-  '适合城市街道和日常出行。车把形式、上下车便利性和载物条件都值得关注。',
-  '电机为骑行提供动力。对比不同车型时，可以结合电机扭矩、电池容量和常走路线的坡度。',
-  '折叠结构方便收纳与接驳出行。选车前可以核对折叠尺寸和携带方式。',
-  '这类车侧重短距离操控，竞速、腾跃和自由式对车架长度和车把高度的需求各有不同。',
-  '儿童选车要结合身高、跨高和刹把距离，确保能稳定停车、轻松控制车把。',
-  '货运车通过延长后架或设置前置货舱来装载物品。满载时要留足转弯和制动空间。',
-  '长途骑行重视舒适性和负重后的操控。可重点比较低速齿比、轮胎和载物安装位。',
-  '这类车型采用专门的车身布局，具体用途和配置请参照原始档案。'
-]
 const translations={'composite':'复合材料','aluminum':'铝合金','steel':'钢','titanium':'钛合金','carbon':'碳纤维','drop_bar':'弯把','horizontal':'平把','upright':'直立把','disc-hydraulic':'油压碟刹','disc-mechanical':'机械碟刹','rim':'圈刹','foot-pedal':'人力脚踏','pedal-assist':'电助力','throttle':'电门驱动','bike':'自行车','tandem':'双人车','recumbent':'躺车','tricycle':'三轮车','unicycle':'独轮车','balance-bike':'平衡车','fork':'前叉','brake':'刹车','derailleur':'变速器','crankset':'牙盘','saddle':'坐垫','tire':'外胎','shifter':'指拨 / 手变','cassette':'飞轮','wheel':'轮组','frame':'车架','motor':'电机','rear-shock':'后避震'}
 const translate=value=>translations[value]||value
 const unique=items=>[...new Set(items.filter(Boolean))].join(' / ')
@@ -53,9 +40,8 @@ async function getSpecs(index){
 function describe(index,spec){
   const [cat,brand,series,name,year,id,image,sport,kind,last,official]=bikes[index]
   const domestic=domesticSpecs[id]
-  const source=domestic?`<small><a class="source" target="_blank" rel="noopener" href="${escapeText(domestic[1])}">${escapeText(domestic[0])}</a></small>`:''
-  const facts=domestic?.[2].map(([label,value])=>field(label,value)).join('')
-  if(!spec)return `<dl>${field('系列',series)}${field('年款',year||'待核')}${field('车型',sport)}${facts}</dl>${source}`
+  const facts=domestic?.[2].filter(([label])=>label!=='资料说明').map(([label,value])=>field(label,value)).join('')
+  if(!spec)return `<dl>${field('系列',series)}${field('年款',year||'待核')}${field('车型',sport)}${facts}</dl>`
   const {frame,groupset,brakes=[],drivetrain=[],suspension,wheels=[],motors,sizes,colors,parts,gearing}=spec
   const material=frame?.material_detail||translate(frame?.material)
   const group=[groupset?.manufacturer,groupset?.series,groupset?.electronic?'电子变速':''].filter(Boolean).join(' ')
@@ -68,7 +54,7 @@ function describe(index,spec){
     return field(label,facts)
   }).join('')
   return `
-    <dl>${field('系列',series+(official?'':'（按名称分组）'))}${field('年份',last&&last!==year?`${year} – ${last}`:year)}
+    <dl>${field('系列',series)}${field('年份',last&&last!==year?`${year} – ${last}`:year)}
     ${field('用途',activity)}${kind!=='bike'?field('车型',translate(kind)):''}${field('驱动',unique(spec.propulsion.map(translate)))}
     ${field('车架',material)}${field('套件',group)}${field('传动',drive)}${field('牙盘',gear&&gear+' T')}${field('飞轮',gearing?.rear?.length?gearing.rear.join(' – ')+' T':'')}
     ${field('刹车',unique(brakes.map(brake=>translate(brake.type))))}${field('车把',translate(spec.handlebar_type))}
@@ -78,15 +64,27 @@ function describe(index,spec){
     ${field('尺码',unique(sizes.map(size=>size[0])))}${field('配色',unique(colors))}</dl>
     ${geometry?`<h3>车架几何（mm）</h3><dl>${geometry}</dl>`:''}
     ${parts.length?`<h3>零件清单</h3><dl>${parts.map(([key,value])=>field(translate(key),value)).join('')}</dl>`:''}
-    <p>${escapeText(spec.description||blurbs[cat])}</p>
-    ${domestic?`<h3>国内版本参考</h3><dl>${facts}</dl>${source}<br>`:''}
-    <small>数据改编自 <a class="source" target="_blank" rel="noopener" href="https://github.com/bikeindex/bikebook/blob/4ef5189d7f3a5be8f92c486dec4a2da1ca5f631b/vehicle_models/${escapeText(id)}.json">Bike Index · BikeBook</a> · <a class="source" target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></small>`
+    ${domestic?`<h3>国内版本</h3><dl>${facts}</dl>`:''}
+    ${spec.description&&!/https?:|www\./i.test(spec.description)?`<p>${escapeText(spec.description)}</p>`:''}`
 }
 function setupViews(index,visual,hint){
   const original=visual.innerHTML
   const [real,turn,details]=dialog.querySelectorAll('.tabs button')
   const bar=dialog.querySelector('.turnbar')
   const slider=bar.querySelector('input')
+  const play=bar.querySelector('button')
+  let timer
+  function autoplay(enabled){
+    clearInterval(timer)
+    play.textContent=enabled?'Ⅱ':'▶'
+    play.ariaLabel=enabled?'暂停旋转':'自动旋转'
+    if(!enabled)return
+    timer=setInterval(()=>{
+      if(!canvas.isConnected||!dialog.open)return clearInterval(timer)
+      if(!document.hidden&&frames.every(item=>item.picture))show(position+1)
+    },550)
+  }
+  play.onclick=()=>autoplay(play.ariaLabel==='自动旋转')
   const canvas=document.createElement('canvas')
   canvas.setAttribute('role','img')
   canvas.width=Math.min(1200,Math.round(visual.clientWidth*devicePixelRatio))
@@ -123,7 +121,8 @@ function setupViews(index,visual,hint){
     const frame=sequence[position].picture
     if(!frame)return
     const label=sequence===frames?positions[position]:['车头与前叉','上管与水壶架'][position]
-    const text=`${label} · ${columns===1?'实车图':'AI 合成，仅供参考'}`
+    const text=`${label}${columns===1?'':' · AI 合成'}`
+    visual.classList.remove('waiting')
     context.clearRect(0,0,canvas.width,canvas.height)
     context.drawImage(frame,0,0)
     rendered=position
@@ -147,14 +146,17 @@ function setupViews(index,visual,hint){
       item.picture=frame
       if(sequence[position]===item&&canvas.isConnected&&!pending)pending=requestAnimationFrame(paint)
     }).catch(()=>{
-      if(sequence[position]===item&&canvas.isConnected)hint.textContent='图片加载失败，滑动重试'
+      if(!canvas.isConnected||!sequence.includes(item))return
+      autoplay(false)
+      visual.classList.remove('waiting')
+      hint.textContent='图片加载失败，滑动重试'
     }).finally(()=>item.loading=false)
   }
   function show(next){
     position=(next+sequence.length)%sequence.length
     slider.value=position
     if(!sequence[position].picture){
-      hint.textContent='正在加载…'
+      visual.classList.toggle('waiting',rendered===-1)
       prepare(sequence[position])
     }else if(rendered===position) {
       hint.textContent=canvas.getAttribute('aria-label')
@@ -162,6 +164,9 @@ function setupViews(index,visual,hint){
   }
   function select(tab){
     rendered=-1
+    visual.classList.remove('waiting')
+    play.hidden=tab!==turn
+    autoplay(tab===turn&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
     for(const button of [real,turn,details].filter(Boolean))button.ariaPressed=String(button===tab)
     visual.classList.toggle('turning',tab!==real)
     bar.hidden=tab===real
@@ -181,16 +186,21 @@ function setupViews(index,visual,hint){
       context.drawImage(image,(canvas.width-width)/2,(canvas.height-height)/2,width,height)
     }
     visual.replaceChildren(canvas)
-    show(tab===turn?1:0)
+    show(0)
     sequence.forEach(prepare)
   }
   real.onclick=()=>select(real)
   turn.onclick=()=>select(turn)
   if(!navigator.connection?.saveData)frames.forEach(prepare)
   if(details)details.onclick=()=>select(details)
-  slider.oninput=()=>show(Number(slider.value))
+  slider.onpointerdown=()=>autoplay(false)
+  slider.oninput=()=>{
+    autoplay(false)
+    show(Number(slider.value))
+  }
   let start
   canvas.onpointerdown=event=>{
+    autoplay(false)
     canvas.setPointerCapture(event.pointerId)
     start={left:event.clientX,position}
   }
@@ -255,10 +265,10 @@ async function openBike(index){
     <div class="cardbody">
     <div class="media"><div class="visual">${photo(index,false,true)}</div>
     ${hasViews?`<div class="tabs"><button aria-pressed="true">实车</button><button data-turn aria-pressed="false">360°</button>${index===6765?'<button aria-pressed="false">细节</button>':''}</div>
-    <div class="turnbar" hidden><input type="range" min="0" step="1" aria-label="切换角度"></div>`:''}
+    <div class="turnbar" hidden><input type="range" min="0" step="1" aria-label="切换角度"><button type="button" aria-label="自动旋转">▶</button></div>`:''}
     <p class="muted"></p></div>
     <div class="identity"><small>${types[cat]}　/　${year||'年款待核'}</small><h2>${escapeText(name)}</h2></div>
-    <section class="info" id="specs">正在读取档案…</section>${serial(index)}</div></div>`
+    <section class="info" id="specs"><div class="placeholder" aria-busy="true"></div></section>${serial(index)}</div></div>`
   if(!dialog.open)dialog.showModal()
   else dialog.querySelector('.close').focus({preventScroll:true})
   dialog.scrollTop=0
@@ -285,7 +295,7 @@ dialog.onclose=()=>{
   if(dialog.open)return
   current=null
   dialog.replaceChildren()
-  if(location.hash==='#garage')render(false)
+  if(filters.saved)render(false)
   drainImages()
 }
 dialog.oncancel=event=>{event.preventDefault();history.back()}

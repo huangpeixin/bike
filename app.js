@@ -3,7 +3,6 @@ extraCovers.forEach(index=>thumbnails.add(index))
 const dialog = document.querySelector('dialog')
 const search = document.querySelector('input')
 const types = ['公路车','山地车','砾石车','城市通勤','电助力车','折叠车','BMX / 技巧','儿童车','货运车','旅行车','其他车型']
-const covers = [12421,60995,5234,5196,66975,8708,12666,38770,12181,17525,11134]
 const aliases = {'Trek':'崔克','Giant':'捷安特','Specialized':'闪电','Merida Bikes':'美利达','Brompton Bicycle':'小布 布朗普顿','Cannondale':'佳能戴尔','Bianchi':'比安奇','Pinarello':'皮纳瑞罗','Scott':'斯科特','Canyon bicycles':'峡谷','Colnago':'梅花','Cervélo':'西法利奥','Liv':'丽以芙','Dahon':'大行','Santa Cruz':'圣克鲁兹','Fuji':'富士','Orbea':'奥贝亚','Cube':'立方体'}
 const spinBikes = new Set([6765,60880])
 aliases.SCOTT='斯科特'
@@ -26,7 +25,6 @@ function searchTerms(text){
     return [brand,term.startsWith(brand)?term.slice(brand.length):term.slice(0,-brand.length)]
   })
 }
-const arrow = '<svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>'
 const heart = '<svg viewBox="0 0 24 24"><path d="M12 21 3.8 13C-2 6 6 0 12 6.7 18 0 26 6 20.2 13Z"/></svg>'
 const garage = new Set()
 try { JSON.parse(localStorage.veloGarage||'[]').forEach(id=>garage.add(id)) } catch {}
@@ -45,7 +43,7 @@ function save(index){
   try { localStorage.veloGarage=JSON.stringify([...garage]) }
   catch { toast('浏览器未允许存储，仅本次有效') }
   document.querySelectorAll(`[data-save="${index}"]`).forEach(button=>button.outerHTML=saveButton(index))
-  if(location.hash==='#garage'&&!dialog.open)render(false)
+  if(filters.saved&&!dialog.open)render(false)
 }
 function saveButton(index){
   const active=garage.has(bikes[index][5])
@@ -93,7 +91,10 @@ function photo(index,lazy=true,preview=false){
   return `<img class="loading" decoding="async" referrerpolicy="no-referrer" data-photo="${index}" data-fallback="${escapeText(fallback===url?'':fallback)}" ${lazy?'data-src':'src'}="${escapeText(url)}">`
 }
 document.addEventListener('load',event=>{
-  if(event.target.tagName==='IMG')event.target.classList.remove('loading')
+  const image=event.target
+  if(image.tagName==='IMG'&&image.classList.contains('loading')){
+    image.decode().catch(()=>{}).then(()=>image.classList.remove('loading'))
+  }
   if(loadingImages.delete(event.target))drainImages()
 },true)
 document.addEventListener('error',event=>{
@@ -129,9 +130,6 @@ function badge(brand){
   const file=badges[brand]
   return file?`<img class="badge" loading="lazy" fetchpriority="low" src="badges/${file}" alt="${escapeText(brand)}">`:`<b>${escapeText(brand)}</b>`
 }
-function categories(){
-  return `<section class="wrap"><div class="cats">${covers.map((index,cat)=>`<a href="#all/${cat}">${photo(index,false)}<strong>${types[cat]}</strong></a>`).join('')}<a href="#all">全部车型 ${arrow}</a></div></section>`
-}
 function popular(ids){
   const priority=new Map(featured.map((index,rank)=>[index,featured.length-rank]))
   const families=new Map()
@@ -166,10 +164,7 @@ function remember(){
   positions.set(route,{
     top:window.scrollY,
     count:main.querySelector('.cards,.directory')?.childElementCount||0,
-    series:main.querySelector('#filter')?.value,
-    brand:main.querySelector('[aria-label="品牌"]')?.value,
-    year:main.querySelector('[aria-label="年份"]')?.value,
-    withImage:main.querySelector('.filters input')?.checked
+    series:main.querySelector('#filter')?.value
   })
 }
 let restoreCount=0
@@ -214,41 +209,7 @@ function cards(results){
       </button>${saveButton(index)}</article>`
   })
 }
-function list(ids,{title='',back='',byType=false,filterable=false}={}){
-  filterable=ids.length>1&&(filterable||byType)
-  const brands=byType?[...new Set(ids.map(index=>bikes[index][1]))].sort((left,right)=>left.localeCompare(right)):[]
-  const brandFilter=byType?`<select aria-label="品牌"><option value="">全部品牌</option>${brands.map(name=>`<option value="${escapeText(name)}">${escapeText(name)} ${aliases[name]||''}</option>`).join('')}</select>`:''
-  const years=new Set()
-  if(filterable) for(const index of ids){
-    const row=bikes[index]
-    if(row[4])for(let year=row[4];year<=(row[9]||row[4]);year++)years.add(year)
-  }
-  const empty=location.hash==='#garage'?`<a href="#home">去图鉴收集 ${arrow}</a>`:'没有匹配的车型'
-  main.innerHTML=`<section class="wrap">
-    ${title?`<div class="heading"><a href="${back}">‹ ${escapeText(title)}</a></div>`:''}
-    ${filterable?`<div class="filters">${brandFilter}<select aria-label="年份"><option value="">全部年份</option>${[...years].sort((first,second)=>second-first).map(year=>`<option>${year}</option>`).join('')}</select><label><input type="checkbox"> 仅看有图</label></div>`:''}
-    <div class="cards"></div><div class="empty" ${ids.length?'hidden':''}>${empty}</div>
-    </section>`
-  if(!filterable)return cards(ids)
-  const filters=main.querySelector('.filters')
-  const state=positions.get(route)
-  if(state?.brand&&byType)filters.querySelector('[aria-label="品牌"]').value=state.brand
-  if(state?.year)filters.querySelector('[aria-label="年份"]').value=state.year
-  filters.querySelector('input').checked=!!state?.withImage
-  filters.onchange=()=>{
-    const year=Number(document.querySelector('[aria-label="年份"]').value)
-    const brand=document.querySelector('.filters [aria-label="品牌"]')?.value
-    const withImage=document.querySelector('.filters input').checked
-    const results=ids.filter(index=>{
-      const row=bikes[index]
-      return (!brand||brand===row[1])&&(!withImage||row[6])&&(!year||year>=row[4]&&year<=(row[9]||row[4]))
-    })
-    document.querySelector('.empty').hidden=!!results.length
-    cards(results)
-  }
-  filters.onchange()
-}
-function directory(ids,cat,brand){
+function directory(ids,brand){
   const groups=new Map()
   for(const index of ids){
     const key=bikes[index][brand?2:1]
@@ -262,7 +223,9 @@ function directory(ids,cat,brand){
     const alternate=withPhoto.filter(index=>index!==cover).slice(0,2)
     return {name,items,cover,priority,alternate}
   }).sort((first,second)=>second.priority-first.priority||second.items.length-first.items.length)
-  main.insertAdjacentHTML('beforeend',`<section class="wrap">${brand?`<div class="heading"><a href="#brands/${cat}">‹ ${escapeText(brand)}</a><input id="filter" type="search" placeholder="查找系列" aria-label="筛选"></div>`:''}
+  const reset=brand?{series:''}:{brand:'',series:''}
+  const title=brand?'系列':'品牌'
+  main.insertAdjacentHTML('beforeend',`<section class="wrap"><div class="heading"><a href="${linkTo({...reset,picker:''})}">全部${title}</a><input id="filter" type="search" placeholder="查找${title}" aria-label="筛选"><a href="${linkTo({picker:''})}">取消</a></div>
     <div class="directory ${brand?'series':'brands'}"></div><p class="empty" hidden>没有匹配项</p></section>`)
   const grid=document.querySelector('.directory')
   const input=document.querySelector('#filter')
@@ -271,10 +234,10 @@ function directory(ids,cat,brand){
     const matches=entries.filter(({name})=>normalize(name+' '+(brand?'':aliases[name]||'')).includes(query))
     document.querySelector('.empty').hidden=!!matches.length
     continuous(grid,matches,({name,cover,alternate})=>{
-      const link=brand?`models/${cat}/${encodeURIComponent(brand)}/`:`series/${cat}/`
+      const link=linkTo({...reset,[brand?'series':'brand']:name,picker:''})
       const picture=brand?(cover===undefined?'<small>暂无实车图</small>':photo(cover,true,true)):badge(name)
       const label=brand?name:aliases[name]?.split(' ')[0]||name.replace(/ (Bicycles|Bikes|Bicycle)$/i,'')
-      return `<a href="#${link}${encodeURIComponent(name)}"><span class="cover" data-alternate="${alternate.join(',')}">${picture}</span>${brand||badges[name]?`<strong>${escapeText(label)}</strong>`:''}</a>`
+      return `<a href="${link}"><span class="cover" data-alternate="${alternate.join(',')}">${picture}</span>${brand||badges[name]?`<strong>${escapeText(label)}</strong>`:''}</a>`
     })
   }
   if(input){
@@ -283,6 +246,63 @@ function directory(ids,cat,brand){
   }
   showEntries()
 }
+const header=document.querySelector('header')
+const rail=document.querySelector('#types')
+const brandButton=document.querySelector('#brand')
+const seriesButton=document.querySelector('#series')
+const savedButton=document.querySelector('#saved')
+const findButton=document.querySelector('#find')
+const yearSelect=document.querySelector('.filters select')
+const withImage=document.querySelector('.filters input')
+let filters={}
+let ranked
+function linkTo(change){
+  const params=new URLSearchParams()
+  for(const [key,value] of Object.entries({...filters,...change})){
+    if(value)params.set(key,value)
+  }
+  return params.size?'#album?'+params:'#home'
+}
+function changeFilters(change,replace=false){
+  const hash=linkTo(change)
+  if(hash===location.hash)return
+  if(replace)history.replaceState(null,'',hash)
+  else history.pushState(null,'',hash)
+  render()
+}
+function readFilters(){
+  if(route.startsWith('#album?'))return Object.fromEntries(new URLSearchParams(route.slice(7)))
+  const [page,cat,brand,series]=route.slice(1).split('/').map(decodeURIComponent)
+  if(page==='search')return {query:cat}
+  if(page==='garage')return {saved:'1'}
+  return {cat:cat==='all'?'':cat,brand,series,picker:page==='brands'?'brand':page==='series'?'series':''}
+}
+function toggleSearch(open){
+  search.form.hidden=!open
+  findButton.ariaExpanded=String(open)
+  header.classList.remove('away')
+  if(open)search.focus()
+  else if(filters.query)changeFilters({query:''},true)
+}
+savedButton.innerHTML=heart
+savedButton.onclick=()=>changeFilters({saved:filters.saved?'':'1',picker:''})
+findButton.onclick=()=>toggleSearch(search.form.hidden)
+search.form.querySelector('button').onclick=()=>toggleSearch(false)
+brandButton.onclick=()=>changeFilters({picker:filters.picker==='brand'?'':'brand'})
+seriesButton.onclick=()=>changeFilters({picker:filters.picker==='series'?'':'series'})
+yearSelect.onchange=()=>changeFilters({year:yearSelect.value})
+withImage.onchange=()=>changeFilters({photo:withImage.checked?'1':''})
+rail.innerHTML=['全部','公路','山地','砾石','通勤','电助力','折叠','BMX','儿童','货运','旅行','其他'].map((name,index)=>`<button data-cat="${index?index-1:''}">${name}</button>`).join('')
+rail.onclick=event=>{
+  if(event.target.matches('button'))changeFilters({cat:event.target.dataset.cat,brand:'',series:'',year:'',picker:''})
+}
+let lastTop=0
+window.addEventListener('scroll',()=>{
+  const top=Math.max(0,scrollY)
+  if(Math.abs(top-lastTop)<10&&top>0)return
+  header.classList.toggle('away',top>header.offsetHeight&&top>lastTop&&document.activeElement!==search)
+  lastTop=top
+},{passive:true})
 function render(reset=true){
   remember()
   route=location.hash||'#home'
@@ -295,55 +315,53 @@ function render(reset=true){
 function renderRoute(reset){
   observer?.disconnect()
   clearTimeout(searchTimer)
-  const [page='home',cat='all',brand,series]=(location.hash.slice(1)||'home').split('/').map(decodeURIComponent)
+  filters=readFilters()
+  const {cat,brand,series,query='',picker,year,photo,saved}=filters
   if(reset)dialog.close()
-  const byType=page==='all'||(page==='home'&&cat!=='all')
-  const tab=byType?'types':['series','models','search'].includes(page)?'brands':page
-  document.querySelectorAll('nav a').forEach(link=>link.classList.toggle('active',link.hash==='#'+tab))
+  header.classList.remove('away')
+  for(const button of rail.children){
+    const active=button.dataset.cat===(cat||'')
+    button.ariaPressed=String(active)
+    if(active&&(button.offsetLeft<rail.scrollLeft||button.offsetLeft+button.offsetWidth>rail.scrollLeft+rail.clientWidth)){
+      rail.scrollLeft=button.offsetLeft-rail.clientWidth/2+button.offsetWidth/2
+    }
+  }
+  brandButton.textContent=aliases[brand]?.split(' ')[0]||brand||'品牌'
+  seriesButton.hidden=!brand
+  seriesButton.textContent=series||'系列'
+  savedButton.ariaPressed=String(!!saved)
+  withImage.checked=!!photo
+  search.form.hidden=!query&&document.activeElement!==search
+  findButton.ariaExpanded=String(!search.form.hidden)
+  if(search.value.trim()!==query)search.value=query
   main.innerHTML=''
   resetImages()
-  search.form.hidden=page!=='search'&&page!=='brands'
-  if(page!=='search') search.value=''
-  if(page==='home'&&!byType){
-    list(featured)
-  }else if(page==='types'){
-    main.innerHTML=categories()
-  }
-  else if(page==='garage') list(indexes.filter(index=>garage.has(bikes[index][5])))
-  else if(page==='search'){
-    if(!location.hash.includes('/')){
-      search.value=''
-      directory(indexes,'all')
-      search.focus()
-      return
-    }
-    search.value=cat
-    const query=searchTerms(cat)
+  const terms=searchTerms(query)
+  if(terms.length){
     keys??=bikes.map(([cat,brand,series,name,year,id,photo,sport,kind,last])=>{
       const facts=domesticSpecs[id]?.[2].filter(([label])=>!['发布年份','当年参考价','资料说明'].includes(label)).map(([,value])=>value)
       return normalize([brand,aliases[brand]||'',name,series,types[cat],year,last,sport,kind,facts?.join('|')].join('|'))
     })
-    const matches=query.length?indexes.filter(index=>query.every(term=>{
-      const row=bikes[index]
-      return /^(199[89]|20[012]\d)$/.test(term)?Number(term)>=row[4]&&Number(term)<=(row[9]||row[4]):keys[index].includes(term)
-    })):[]
-    list(sortBikes(matches),{filterable:true})
-    const brands=[...new Set(matches.map(index=>bikes[index][1]))].filter(name=>query.every(term=>normalize(name+' '+(aliases[name]||'')).includes(term)))
-    if(brands.length){
-      main.querySelector('section').insertAdjacentHTML('afterbegin',`<div class="matching">${brands.map(name=>`<a href="#series/all/${encodeURIComponent(name)}">${escapeText(name)}</a>`).join('')}</div>`)
-    }
-  }else{
-    const ids=indexes.filter(index=>{
-      const row=bikes[index]
-      return (cat==='all'||row[0]===Number(cat))&&(!brand||brand===row[1])&&(!series||series===row[2])
-    })
-    if(byType){
-      list(popular(ids),{title:types[cat]||'全部车型',back:'#types',byType:true})
-      return
-    }
-    if(page==='brands'||page==='series') directory(ids,cat,brand)
-    else list(sortBikes(ids),{title:series||'全部车型',back:`#series/${cat}/${encodeURIComponent(brand)}`,filterable:true})
   }
+  ranked??=popular([...indexes])
+  const years=new Set()
+  const ids=ranked.filter(index=>{
+    const row=bikes[index]
+    if(cat&&row[0]!==Number(cat)||saved&&!garage.has(row[5])||photo&&!row[6])return false
+    if(picker!=='brand'&&brand&&brand!==row[1])return false
+    if(!picker&&series&&series!==row[2])return false
+    const inYear=value=>Number(value)>=row[4]&&Number(value)<=(row[9]||row[4])
+    if(!terms.every(term=>/^(199[89]|20[012]\d)$/.test(term)?inYear(term):keys[index].includes(term)))return false
+    if(row[4])for(let date=row[4];date<=(row[9]||row[4]);date++)years.add(date)
+    return !year||inYear(year)
+  })
+  if(year&&/^\d{4}$/.test(year))years.add(Number(year))
+  yearSelect.innerHTML='<option value="">年份</option>'+[...years].sort((left,right)=>right-left).map(date=>`<option>${date}</option>`).join('')
+  yearSelect.value=year||''
+  if(picker)return directory(ids,picker==='series'?brand:'')
+  const empty=saved&&!garage.size?'车库还没有收藏':'没有匹配的车型'
+  main.innerHTML=`<section class="wrap"><div class="cards"></div><div class="empty" ${ids.length?'hidden':''}>${empty}<br><a href="#home">查看全部</a></div></section>`
+  cards(query||series?sortBikes(ids):ids)
 }
 function sortBikes(ids){
   return ids.sort((left,right)=>Number(!!bikes[right][6])-Number(!!bikes[left][6])||bikes[right][4]-bikes[left][4]||Number(local.has(right))-Number(local.has(left)))
@@ -370,15 +388,7 @@ let searchTimer
 function searchNow(){
   clearTimeout(searchTimer)
   if(search.form.hidden)return
-  const term=search.value.trim()
-  const hash=term?'#search/'+encodeURIComponent(term):'#brands'
-  if(location.hash===hash)return
-  history.replaceState(null,'',hash)
-  const value=search.value
-  const caret=search.selectionStart
-  render(false)
-  search.value=value
-  search.setSelectionRange(caret,caret)
+  changeFilters({query:search.value.trim(),picker:''},true)
 }
 search.oninput=event=>{
   clearTimeout(searchTimer)
@@ -392,8 +402,7 @@ search.form.onsubmit=event=>{
 document.addEventListener('keydown',event=>{
   if(event.key==='/'&&!dialog.open&&event.target.tagName!=='INPUT'){
     event.preventDefault()
-    if(search.form.hidden)location.hash='search'
-    else search.focus()
+    toggleSearch(true)
   }
 })
 window.addEventListener('popstate',event=>{
