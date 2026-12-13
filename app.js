@@ -6,13 +6,10 @@ const types = ['公路车','山地车','砾石车','城市通勤','电助力车'
 const aliases = {'Trek':'崔克','Giant':'捷安特','Specialized':'闪电','Merida Bikes':'美利达','Brompton Bicycle':'小布 布朗普顿','Cannondale':'佳能戴尔','Bianchi':'比安奇','Pinarello':'皮纳瑞罗','Scott':'斯科特','Canyon bicycles':'峡谷','Colnago':'梅花','Cervélo':'西法利奥','Liv':'丽以芙','Dahon':'大行','Santa Cruz':'圣克鲁兹','Fuji':'富士','Orbea':'奥贝亚','Cube':'立方体'}
 const spinBikes = new Set([6765,60880])
 aliases.SCOTT='斯科特'
-Object.assign(aliases,domesticAliases)
-for(const row of bikes){
-  if(!row[6]&&domesticSpecs[row[5]]?.[3])row[6]=domesticSpecs[row[5]][3]
-}
+let records=firstCards
+let regional={}
 const local = new Set([...picks.flat(),12077,12667,12668,12675,133,13648,13672,14013,1490,2315,26561,27651,33413,37630,38713,38727,38750,40430,44304,44315,48901,5197,60758,60928,63223,66168,6830,737,753,7858,882,8993])
 const featured = [...new Set([6765,60880,27658,60995,5234,67097,8708,40671,66975,12638,27675,67030,...local])]
-const indexes = typeof bikes==='undefined'?[]:bikes.map((row,index)=>index)
 const escapeText = value => String(value??'').replace(/[&<>"']/g,letter=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[letter]))
 const normalize = text => text.normalize('NFD').toLowerCase().replace(/[\s\p{M}._/-]/gu,'')
 let keys
@@ -37,7 +34,7 @@ function toast(message){
   toastTimer=setTimeout(()=>output.hidden=true,2200)
 }
 function save(index){
-  const id=bikes[index][5]
+  const id=records[index][5]
   if(garage.has(id)) garage.delete(id)
   else garage.add(id)
   try { localStorage.veloGarage=JSON.stringify([...garage]) }
@@ -46,7 +43,7 @@ function save(index){
   if(filters.saved&&!dialog.open)render(false)
 }
 function saveButton(index){
-  const active=garage.has(bikes[index][5])
+  const active=garage.has(records[index][5])
   const label=active?'从车库移除':'加入车库'
   return `<button class="save" data-save="${index}" aria-label="${label}" title="${label}" aria-pressed="${active}">${heart}</button>`
 }
@@ -82,12 +79,13 @@ function resetImages(){
   }
 }
 function photo(index,lazy=true,preview=false){
-  const row=bikes[index]
+  const row=records[index]
   if(!row[6]) return '<span class="muted">暂无实车图</span>'
+  if(preview&&lazy&&firstImages[index])return `<img data-photo="${index}" src="${firstImages[index]}" data-fallback="photos/${index}.webp">`
   const original=/^(china\/|https:\/\/)/.test(row[6])?row[6]:`https://bikebook.bikeindex.org/${row[6]}`
   const thumb=thumbnails.has(index)?`covers/${index}.webp`:''
   const url=local.has(index)?`photos/${index}.webp`:preview&&thumb?thumb:original
-  const fallback=url===original?thumb||domesticSpecs[row[5]]?.[3]||'':original
+  const fallback=url===original?thumb||regional[row[5]]?.[3]||'':original
   return `<img class="loading" decoding="async" referrerpolicy="no-referrer" data-photo="${index}" data-fallback="${escapeText(fallback===url?'':fallback)}" ${lazy?'data-src':'src'}="${escapeText(url)}">`
 }
 document.addEventListener('load',event=>{
@@ -135,7 +133,7 @@ function popular(ids){
   const families=new Map()
   const scores=new Map()
   for(const index of ids){
-    const [cat,brand,series,,year]=bikes[index]
+    const [cat,brand,series,,year]=records[index]
     const key=`${cat}/${brand}/${series}`
     if(!families.has(key))families.set(key,{years:new Set(),count:0})
     const family=families.get(key)
@@ -150,7 +148,7 @@ function popular(ids){
     scores.set(index,priority.has(index)?100+priority.get(index):score+(seen.has(family)?0:40))
     seen.add(family)
   }
-  return ids.sort((left,right)=>Number(!!bikes[right][6])-Number(!!bikes[left][6])||scores.get(right)-scores.get(left))
+  return ids.sort((left,right)=>Number(!!records[right][6])-Number(!!records[left][6])||scores.get(right)-scores.get(left))
 }
 const cardTone=index=>({6765:0,60880:1,27658:2,60995:3,5234:4,67097:5})[index]??index%6
 const serial=index=>`<span class="serial">№ ${String(index+1).padStart(5,'0')}</span>`
@@ -163,8 +161,7 @@ function remember(){
   if(!route)return
   positions.set(route,{
     top:window.scrollY,
-    count:main.querySelector('.cards,.directory')?.childElementCount||0,
-    series:main.querySelector('#filter')?.value
+    count:main.querySelector('.cards,.directory')?.childElementCount||0
   })
 }
 let restoreCount=0
@@ -198,7 +195,7 @@ function continuous(grid,items,markup){
 function cards(results){
   activeBikes=results
   continuous(main.querySelector('.cards'),results,index=>{
-    const [cat,brand,series,name,year,id,image,sport,kind,last]=bikes[index]
+    const [cat,brand,series,name,year,id,image,sport,kind,last]=records[index]
     const years=last&&last!==year?`${year}–${last}`:year||'年款待核'
     const short=name.replace(' - ',' ').replace('Shimano Dura-Ace','Dura-Ace')
     const tint=cardTone(index)
@@ -212,25 +209,24 @@ function cards(results){
 function directory(ids,brand){
   const groups=new Map()
   for(const index of ids){
-    const key=bikes[index][brand?2:1]
+    const key=records[index][brand?2:1]
     if(!groups.has(key)) groups.set(key,[])
     groups.get(key).push(index)
   }
   const entries=[...groups].map(([name,items])=>{
-    const withPhoto=brand?sortBikes(items.filter(index=>bikes[index][6])):[]
-    const cover=withPhoto.find(index=>spinBikes.has(index))??withPhoto.find(index=>local.has(index)||thumbnails.has(index)||bikes[index][6].startsWith('china/'))??withPhoto[0]
+    const withPhoto=brand?sortBikes(items.filter(index=>records[index][6])):[]
+    const cover=withPhoto.find(index=>spinBikes.has(index))??withPhoto.find(index=>local.has(index)||thumbnails.has(index)||records[index][6].startsWith('china/'))??withPhoto[0]
     const priority=brand?Number(cover!==undefined):Number(!!badges[name])
     const alternate=withPhoto.filter(index=>index!==cover).slice(0,2)
     return {name,items,cover,priority,alternate}
   }).sort((first,second)=>second.priority-first.priority||second.items.length-first.items.length)
   const reset=brand?{series:''}:{brand:'',series:''}
   const title=brand?'系列':'品牌'
-  main.insertAdjacentHTML('beforeend',`<section class="wrap"><div class="heading"><a href="${linkTo({...reset,picker:''})}">全部${title}</a><input id="filter" type="search" placeholder="查找${title}" aria-label="筛选"><a href="${linkTo({picker:''})}">取消</a></div>
+  main.insertAdjacentHTML('beforeend',`<section class="wrap"><div class="heading"><a href="${linkTo({...reset,picker:''})}">全部${title}</a></div>
     <div class="directory ${brand?'series':'brands'}"></div><p class="empty" hidden>没有匹配项</p></section>`)
   const grid=document.querySelector('.directory')
-  const input=document.querySelector('#filter')
   function showEntries(){
-    const query=normalize(input?.value||'')
+    const query=normalize(search.value)
     const matches=entries.filter(({name})=>normalize(name+' '+(brand?'':aliases[name]||'')).includes(query))
     document.querySelector('.empty').hidden=!!matches.length
     continuous(grid,matches,({name,cover,alternate})=>{
@@ -240,10 +236,7 @@ function directory(ids,brand){
       return `<a href="${link}"><span class="cover" data-alternate="${alternate.join(',')}">${picture}</span>${brand||badges[name]?`<strong>${escapeText(label)}</strong>`:''}</a>`
     })
   }
-  if(input){
-    input.value=positions.get(route)?.series||''
-    input.oninput=showEntries
-  }
+  filterDirectory=showEntries
   showEntries()
 }
 const header=document.querySelector('header')
@@ -256,6 +249,7 @@ const yearSelect=document.querySelector('.filters select')
 const withImage=document.querySelector('.filters input')
 let filters={}
 let ranked
+let filterDirectory
 function linkTo(change){
   const params=new URLSearchParams()
   for(const [key,value] of Object.entries({...filters,...change})){
@@ -278,6 +272,12 @@ function readFilters(){
   return {cat:cat==='all'?'':cat,brand,series,picker:page==='brands'?'brand':page==='series'?'series':''}
 }
 function toggleSearch(open){
+  if(filters.picker){
+    search.value=''
+    filterDirectory?.()
+    search.focus()
+    return
+  }
   search.form.hidden=!open
   findButton.ariaExpanded=String(open)
   header.classList.remove('away')
@@ -287,7 +287,7 @@ function toggleSearch(open){
 savedButton.innerHTML=heart
 savedButton.onclick=()=>changeFilters({saved:filters.saved?'':'1',picker:''})
 findButton.onclick=()=>toggleSearch(search.form.hidden)
-search.form.querySelector('button').onclick=()=>toggleSearch(false)
+search.form.querySelector('button').onclick=()=>filters.picker?changeFilters({picker:''}):toggleSearch(false)
 brandButton.onclick=()=>changeFilters({picker:filters.picker==='brand'?'':'brand'})
 seriesButton.onclick=()=>changeFilters({picker:filters.picker==='series'?'':'series'})
 yearSelect.onchange=()=>changeFilters({year:yearSelect.value})
@@ -331,22 +331,37 @@ function renderRoute(reset){
   seriesButton.textContent=series||'系列'
   savedButton.ariaPressed=String(!!saved)
   withImage.checked=!!photo
-  search.form.hidden=!query&&document.activeElement!==search
+  search.form.hidden=!picker&&!query&&document.activeElement!==search
+  search.placeholder=picker?`查找${picker==='brand'?'品牌':'系列'}`:'品牌、系列或型号'
   findButton.ariaExpanded=String(!search.form.hidden)
-  if(search.value.trim()!==query)search.value=query
+  if(picker){
+    if(reset)search.value=''
+  }else if(search.value.trim()!==query)search.value=query
+  filterDirectory=null
   main.innerHTML=''
   resetImages()
+  if(!ranked){
+    yearSelect.innerHTML='<option value="">年份</option>'+allYears.map(date=>`<option>${date}</option>`).join('')
+    yearSelect.value=year||''
+    if(route==='#home'){
+      main.innerHTML='<section class="wrap"><div class="cards"></div></section>'
+      cards(featured.filter(index=>firstCards[index]))
+    }else{
+      activeBikes=[]
+      main.innerHTML=`<section class="wrap cards skeleton pending" aria-busy="true">${'<article><div class="card"><span class="mark"></span><span class="image"></span><span class="caption"><small>&nbsp;</small><strong></strong></span></div></article>'.repeat(16)}</section>`
+    }
+    return
+  }
   const terms=searchTerms(query)
   if(terms.length){
-    keys??=bikes.map(([cat,brand,series,name,year,id,photo,sport,kind,last])=>{
-      const facts=domesticSpecs[id]?.[2].filter(([label])=>!['发布年份','当年参考价','资料说明'].includes(label)).map(([,value])=>value)
+    keys??=records.map(([cat,brand,series,name,year,id,photo,sport,kind,last])=>{
+      const facts=regional[id]?.[2].filter(([label])=>!['发布年份','当年参考价','资料说明'].includes(label)).map(([,value])=>value)
       return normalize([brand,aliases[brand]||'',name,series,types[cat],year,last,sport,kind,facts?.join('|')].join('|'))
     })
   }
-  ranked??=popular([...indexes])
   const years=new Set()
   const ids=ranked.filter(index=>{
-    const row=bikes[index]
+    const row=records[index]
     if(cat&&row[0]!==Number(cat)||saved&&!garage.has(row[5])||photo&&!row[6])return false
     if(picker!=='brand'&&brand&&brand!==row[1])return false
     if(!picker&&series&&series!==row[2])return false
@@ -364,7 +379,7 @@ function renderRoute(reset){
   cards(query||series?sortBikes(ids):ids)
 }
 function sortBikes(ids){
-  return ids.sort((left,right)=>Number(!!bikes[right][6])-Number(!!bikes[left][6])||bikes[right][4]-bikes[left][4]||Number(local.has(right))-Number(local.has(left)))
+  return ids.sort((left,right)=>Number(!!records[right][6])-Number(!!records[left][6])||records[right][4]-records[left][4]||Number(local.has(right))-Number(local.has(left)))
 }
 document.addEventListener('click',event=>{
   const link=event.target.closest('a[href^="#"]')
@@ -388,11 +403,16 @@ let searchTimer
 function searchNow(){
   clearTimeout(searchTimer)
   if(search.form.hidden)return
+  if(filters.picker){
+    filterDirectory?.()
+    window.scrollTo(0,0)
+    return
+  }
   changeFilters({query:search.value.trim(),picker:''},true)
 }
 search.oninput=event=>{
   clearTimeout(searchTimer)
-  if(!event.isComposing)searchTimer=setTimeout(searchNow,180)
+  if(!event.isComposing)searchTimer=setTimeout(searchNow,filters.picker?60:140)
 }
 search.form.onsubmit=event=>{
   event.preventDefault()
@@ -407,10 +427,37 @@ document.addEventListener('keydown',event=>{
 })
 window.addEventListener('popstate',event=>{
   if((location.hash||'#home')!==route)render()
-  if(event.state?.bike!==undefined){
+  if(event.state?.bike!==undefined&&records[event.state.bike]){
     if(dialog.open&&current===event.state.bike)dialog.querySelector('.zoom')?.remove()
     else openBike(event.state.bike)
     if(event.state.zoom)showZoom(event.state.bike)
   }else if(dialog.open)dialog.close()
 })
-if(indexes.length)render()
+function restoreBike(){
+  const state=history.state
+  if(state?.bike===undefined||!records[state.bike]||dialog.open)return
+  openBike(state.bike)
+  if(state.zoom)showZoom(state.bike)
+}
+async function completeAlbum(){
+  try{
+    await Promise.all(['catalog.js','china.js?v=8'].map(path=>scriptFile(path,true)))
+    records=bikes
+    regional=domesticSpecs
+    Object.assign(aliases,domesticAliases)
+    for(const row of records){
+      if(!row[6]&&regional[row[5]]?.[3])row[6]=regional[row[5]][3]
+    }
+    ranked=popular(records.map((row,index)=>index))
+    if(route==='#home'&&activeBikes.length&&activeBikes.every((index,offset)=>ranked[offset]===index)){
+      for(let offset=activeBikes.length;offset<ranked.length;offset++)activeBikes.push(ranked[offset])
+      observer.observe(main.querySelector('.cards').lastElementChild)
+    }else render(false)
+    restoreBike()
+  }catch{
+    main.innerHTML='<p class="empty"><button>图册加载失败，点此重试</button></p>'
+    main.querySelector('button').onclick=()=>location.reload()
+  }
+}
+render()
+requestAnimationFrame(()=>requestAnimationFrame(completeAlbum))

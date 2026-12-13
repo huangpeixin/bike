@@ -52,9 +52,11 @@ article .save:not(.wide){background:transparent}
 .cardhead button:is(.save,.close){background:transparent}
 .cardbody{touch-action:pan-y pinch-zoom}
 .visual img{-webkit-user-drag:none;user-select:none}
+.zoom{touch-action:none;overflow:hidden}
+.zoom img{pointer-events:none;user-select:none}
+.zoom.magnified{cursor:grab}
+.zoom.magnified:active{cursor:grabbing}
 img.loading{visibility:hidden}
-body:has(.skeleton) header .wrap{visibility:hidden}
-body:has(.skeleton) header:before{content:"";position:absolute;inset:15px max(3%,(100% - 1040px)/2);background:linear-gradient(#43505f 0 0) left top/76% 17px no-repeat,linear-gradient(#43505f 0 0) left bottom/48% 27px no-repeat}
 .image,.cover,.visual{position:relative}
 .skeleton .card,.skeleton .caption{background:#e7eaed}
 .skeleton .mark,.skeleton small,.skeleton strong,.skeleton .image,.placeholder,:is(.image,.cover,.visual,.zoom):has(img.loading)::after,.visual.waiting:after{background:linear-gradient(110deg,#d1d6dc 30%,#e3e6e9 48%,#d1d6dc 65%);background-size:240% 100%;animation:shimmer 1.6s linear infinite;border-radius:6px}

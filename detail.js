@@ -10,10 +10,11 @@ const field=(name,value)=>value?`<dt>${escapeText(name)}</dt><dd>${escapeText(va
 const chunks=new Map()
 const requests=new Map()
 let current
-function scriptFile(src){
+function scriptFile(src,ordered=false){
   return new Promise((resolve,reject)=>{
     const script=document.createElement('script')
-    script.fetchPriority='high'
+    script.async=!ordered
+    script.fetchPriority=ordered?'auto':'high'
     script.src=src
     script.onload=resolve
     script.onerror=reject
@@ -27,7 +28,7 @@ function loadSpecs(encoded){
   chunks.set(key,new Response(stream).json())
 }
 async function getSpecs(index){
-  if(bikes[index][5].startsWith('cn:'))return null
+  if(records[index][5].startsWith('cn:'))return null
   const key=Math.floor(index/250)
   if(!chunks.has(key)){
     if(!requests.has(key))requests.set(key,scriptFile(`data/${key}.js`).finally(()=>requests.delete(key)))
@@ -38,8 +39,8 @@ async function getSpecs(index){
   catch(error){chunks.delete(key);throw error}
 }
 function describe(index,spec){
-  const [cat,brand,series,name,year,id,image,sport,kind,last,official]=bikes[index]
-  const domestic=domesticSpecs[id]
+  const [cat,brand,series,name,year,id,image,sport,kind,last,official]=records[index]
+  const domestic=regional[id]
   const facts=domestic?.[2].filter(([label])=>label!=='资料说明').map(([label,value])=>field(label,value)).join('')
   if(!spec)return `<dl>${field('系列',series)}${field('年款',year||'待核')}${field('车型',sport)}${facts}</dl>`
   const {frame,groupset,brakes=[],drivetrain=[],suspension,wheels=[],motors,sizes,colors,parts,gearing}=spec
@@ -212,14 +213,59 @@ function setupViews(index,visual,hint){
   }
   canvas.onlostpointercapture=()=>start=null
 }
-function showZoom(index){
+function showZoom(index,openingTap){
   const large=document.createElement('button')
   large.className='zoom'
   large.ariaLabel='关闭大图'
   large.innerHTML=photo(index,false)
-  large.onclick=()=>history.back()
   dialog.append(large)
   large.focus()
+  const image=large.querySelector('img')
+  let previous=openingTap
+  let closeTimer
+  let drag
+  let moved=false
+  let left=0
+  let top=0
+  const original=openingTap?.target.getBoundingClientRect()
+  function move(horizontal,vertical){
+    const scale=large.classList.contains('magnified')?2.5:1
+    const fit=Math.min(image.clientWidth/image.naturalWidth,image.clientHeight/image.naturalHeight)
+    const limitX=image.naturalWidth?Math.max(0,(image.naturalWidth*fit*scale-image.clientWidth)/2):0
+    const limitY=image.naturalHeight?Math.max(0,(image.naturalHeight*fit*scale-image.clientHeight)/2):0
+    left=Math.max(-limitX,Math.min(limitX,horizontal))
+    top=Math.max(-limitY,Math.min(limitY,vertical))
+    image.style.transform=`translate(${left}px,${top}px) scale(${scale})`
+  }
+  large.onpointerdown=event=>{
+    moved=false
+    if(!large.classList.contains('magnified'))return
+    large.setPointerCapture(event.pointerId)
+    drag={startX:event.clientX,startY:event.clientY,left,top}
+  }
+  large.onpointermove=event=>{
+    if(!drag)return
+    const deltaX=event.clientX-drag.startX
+    const deltaY=event.clientY-drag.startY
+    if(Math.hypot(deltaX,deltaY)>5)moved=true
+    if(moved)move(drag.left+deltaX,drag.top+deltaY)
+  }
+  large.onlostpointercapture=()=>drag=null
+  large.onclick=event=>{
+    clearTimeout(closeTimer)
+    if(moved)return
+    if(!event.detail||!image)return history.back()
+    if(previous&&event.timeStamp-previous.timeStamp<340&&Math.hypot(event.clientX-previous.clientX,event.clientY-previous.clientY)<44){
+      const rect=previous===openingTap?original:image.getBoundingClientRect()
+      previous=null
+      large.classList.toggle('magnified')
+      const factor=1.5*image.clientWidth/rect.width
+      move((rect.left+rect.width/2-event.clientX)*factor,(rect.top+rect.height/2-event.clientY)*factor)
+      return
+    }
+    previous=event
+    closeTimer=setTimeout(()=>{if(large.isConnected)history.back()},340)
+  }
 }
 function changeBike(direction){
   if(dialog.querySelector('.zoom'))return
@@ -256,7 +302,7 @@ dialog.onkeydown=event=>{
 }
 async function openBike(index){
   current=index
-  const [cat,brand,series,name,year,id,image,sport,kind]=bikes[index]
+  const [cat,brand,series,name,year,id,image,sport,kind]=records[index]
   const hasViews=spinBikes.has(index)
   dialog.className=`tone${cardTone(index)}`
   dialog.setAttribute('aria-label',`${brand} ${name}`)
@@ -279,7 +325,7 @@ async function openBike(index){
   visual.onclick=event=>{
     if(event.target.tagName!=='IMG') return
     history.pushState({bike:index,zoom:true},'')
-    showZoom(index)
+    showZoom(index,event)
   }
   const body=dialog.querySelector('#specs')
   try{
@@ -300,7 +346,4 @@ dialog.onclose=()=>{
 }
 dialog.oncancel=event=>{event.preventDefault();history.back()}
 dialog.onclick=event=>{if(event.target===dialog)history.back()}
-if(history.state?.bike!==undefined){
-  openBike(history.state.bike)
-  if(history.state.zoom)showZoom(history.state.bike)
-}
+restoreBike()
