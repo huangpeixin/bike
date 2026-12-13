@@ -57,9 +57,9 @@ function describe(index,spec){
     const facts=[['前伸量',values.reach],['堆高',values.stack],['轴距',values.wheelbase],['跨高',values.standover]].filter(pair=>pair[1]).map(pair=>pair.join(' ')).join(' · ')
     return field(label,facts)
   }).join('')
-  return `<p>${escapeText(summary?summary+'。':'')}${blurbs[cat]}</p>${saveButton(index,true)}
+  return `<p>${escapeText(summary?summary+'。':'')}${blurbs[cat]}</p>
     <dl>${field('系列',series+(official?'':'（按名称分组）'))}${field('年份',last&&last!==year?`${year} – ${last}`:year)}
-    ${field('用途',activity)}${kind!=='bike'?field('车种',translate(kind)):''}${field('驱动',unique(spec.propulsion.map(translate)))}
+    ${field('用途',activity)}${kind!=='bike'?field('车型',translate(kind)):''}${field('驱动',unique(spec.propulsion.map(translate)))}
     ${field('车架',material)}${field('套件',group)}${field('传动',drive)}${field('牙盘',gear&&gear+' T')}${field('飞轮',gearing?.rear?.length?gearing.rear.join(' – ')+' T':'')}
     ${field('刹车',unique(brakes.map(brake=>translate(brake.type))))}${field('车把',translate(spec.handlebar_type))}
     ${field('轮胎 ETRTO',tire)}${field('轮圈座径',unique(wheels.map(wheel=>wheel.bsd&&wheel.bsd+' mm')))}
@@ -78,8 +78,8 @@ function setupViews(index,visual,hint){
   const slider=bar.querySelector('input')
   const canvas=document.createElement('canvas')
   canvas.setAttribute('role','img')
-  canvas.width=1200
-  canvas.height=735
+  canvas.width=Math.min(1200,Math.round(visual.clientWidth*devicePixelRatio))
+  canvas.height=Math.round(canvas.width*735/1200)
   const context=canvas.getContext('2d')
   const positions=['传动侧','右前方','正前方','左前方','非传动侧','左后方','正后方','右后方']
   const source=[`photos/${index}.webp`]
@@ -92,41 +92,65 @@ function setupViews(index,visual,hint){
   const cache=new Map()
   let sequence=frames
   let position=0
-  let revision=0
+  let pending=0
+  let rendered=-1
   function load(path){
     if(!cache.has(path)){
       const image=new Image()
       image.src=path
-      cache.set(path,image.decode().then(()=>image))
+      cache.set(path,image.decode().then(()=>image).catch(error=>{
+        cache.delete(path)
+        throw error
+      }))
     }
     return cache.get(path)
   }
-  async function show(next){
-    const version=++revision
-    position=(next+sequence.length)%sequence.length
-    slider.value=position
-    const [path,columns=1,slot=0]=sequence[position]
+  function paint(){
+    pending=0
+    if(!canvas.isConnected||!dialog.open||rendered===position)return
+    const [,columns=1]=sequence[position]
+    const frame=sequence[position].picture
+    if(!frame)return
     const label=sequence===frames?positions[position]:['车头与前叉','上管与水壶架'][position]
     const text=`${label} · ${columns===1?'实车图':'AI 合成，仅供参考'}`
-    hint.textContent='正在加载…'
-    try{
-      const image=await load(path)
-      if(version!==revision||!canvas.isConnected)return
+    context.clearRect(0,0,canvas.width,canvas.height)
+    context.drawImage(frame,0,0)
+    rendered=position
+    hint.textContent=text
+    canvas.setAttribute('aria-label',text)
+  }
+  function prepare(item){
+    if(item.picture||item.loading)return
+    const [path,columns=1,slot=0]=item
+    item.loading=true
+    load(path).then(image=>{
+      if(!visual.isConnected||!dialog.open)return
+      const frame=document.createElement('canvas')
+      frame.width=canvas.width
+      frame.height=canvas.height
       const width=image.naturalWidth/columns
       const height=image.naturalHeight/columns
       const scale=Math.min(canvas.width/width,canvas.height/height)
-      context.clearRect(0,0,canvas.width,canvas.height)
-      context.drawImage(image,slot%columns*width,Math.floor(slot/columns)*height,width,height,
+      frame.getContext('2d').drawImage(image,slot%columns*width,Math.floor(slot/columns)*height,width,height,
         (canvas.width-width*scale)/2,(canvas.height-height*scale)/2,width*scale,height*scale)
-      hint.textContent=text
-      canvas.setAttribute('aria-label',text)
-    }catch{
-      cache.delete(path)
-      if(version===revision)hint.textContent='图片加载失败，滑动重试'
-    }
+      item.picture=frame
+      if(sequence[position]===item&&canvas.isConnected&&!pending)pending=requestAnimationFrame(paint)
+    }).catch(()=>{
+      if(sequence[position]===item&&canvas.isConnected)hint.textContent='图片加载失败，滑动重试'
+    }).finally(()=>item.loading=false)
+  }
+  function show(next){
+    position=(next+sequence.length)%sequence.length
+    slider.value=position
+    if(!sequence[position].picture){
+      hint.textContent='正在加载…'
+      prepare(sequence[position])
+    }else if(rendered===position) {
+      hint.textContent=canvas.getAttribute('aria-label')
+    }else if(!pending)pending=requestAnimationFrame(paint)
   }
   function select(tab){
-    revision++
+    rendered=-1
     for(const button of [real,turn,details].filter(Boolean))button.ariaPressed=String(button===tab)
     visual.classList.toggle('turning',tab!==real)
     bar.hidden=tab===real
@@ -137,12 +161,21 @@ function setupViews(index,visual,hint){
     }
     sequence=tab===turn?frames:closeups
     slider.max=sequence.length-1
+    if(!canvas.isConnected&&visual.querySelector('img')?.naturalWidth){
+      const image=visual.querySelector('img')
+      const scale=Math.min(canvas.width/image.naturalWidth,canvas.height/image.naturalHeight)
+      const width=image.naturalWidth*scale
+      const height=image.naturalHeight*scale
+      context.clearRect(0,0,canvas.width,canvas.height)
+      context.drawImage(image,(canvas.width-width)/2,(canvas.height-height)/2,width,height)
+    }
     visual.replaceChildren(canvas)
     show(tab===turn?1:0)
-    sequence.forEach(([path])=>load(path).catch(()=>{}))
+    sequence.forEach(prepare)
   }
   real.onclick=()=>select(real)
   turn.onclick=()=>select(turn)
+  turn.onpointerdown=()=>frames.forEach(prepare)
   if(details)details.onclick=()=>select(details)
   slider.oninput=()=>show(Number(slider.value))
   bar.firstElementChild.onclick=()=>show(position-1)
@@ -164,15 +197,29 @@ async function openBike(index){
   current=index
   const [cat,brand,series,name,year,id,image,sport,kind]=bikes[index]
   const hasViews=spinBikes.has(index)
-  dialog.innerHTML=`<button class="close" aria-label="关闭">×</button><div class="detail">
+  dialog.className=`tone${cardTone(index)}`
+  dialog.setAttribute('aria-label',`${brand} ${name}`)
+  dialog.innerHTML=`<div class="detail">
+    <div class="cardhead"><span class="mark">${badge(brand)}</span>${saveButton(index)}<button class="close" aria-label="关闭">×</button></div>
+    <div class="faces"><section class="front">
     <div class="media"><div class="visual">${photo(index,false)}</div>
     ${hasViews?`<div class="tabs"><button aria-pressed="true">实车图</button><button data-turn aria-pressed="false">360° 看车</button>${index===6765?'<button aria-pressed="false">细节</button>':''}</div>
     <div class="turnbar" hidden><button aria-label="上一张">${arrow}</button><input type="range" min="0" step="1" aria-label="切换角度"><button aria-label="下一张">${arrow}</button></div>`:''}
-    <p class="muted">${image?'点击图片放大':''}</p></div>
-    <div class="info"><small>${types[cat]}　/　${escapeText(brand)}　/　${year}</small><h2>${escapeText(name)}</h2><div id="specs">正在读取档案…</div></div></div>`
+    <p class="muted"></p></div>
+    <div class="identity"><small>${types[cat]}　/　${year}</small><h2>${escapeText(name)}</h2></div>
+    </section><section class="info" inert><h2>${escapeText(name)}</h2><div id="specs">正在读取档案…</div></section></div>
+    <div class="cardfoot">${serial(index)}<button class="flip" aria-pressed="false">翻面看参数</button></div></div>`
   dialog.showModal()
   dialog.scrollTop=0
   dialog.querySelector('.close').onclick=()=>dialog.close()
+  const flip=dialog.querySelector('.flip')
+  flip.onclick=()=>{
+    const back=dialog.querySelector('.faces').classList.toggle('flipped')
+    dialog.querySelector('.front').inert=back
+    dialog.querySelector('.info').inert=!back
+    flip.ariaPressed=String(back)
+    flip.textContent=back?'翻回正面':'翻面看参数'
+  }
   const visual=dialog.querySelector('.visual')
   const hint=dialog.querySelector('.media p')
   if(hasViews)setupViews(index,visual,hint)
@@ -191,8 +238,8 @@ async function openBike(index){
     if(current!==index)return
     body.innerHTML=describe(index,spec)
   }catch{
-    body.innerHTML=saveButton(index,true)+'参数读取失败，请使用新版浏览器并保留完整的数据目录。'
+    body.textContent='参数读取失败，请重新打开车卡。'
   }
 }
-dialog.onclose=()=>{current=null}
+dialog.onclose=()=>{if(!dialog.open){current=null;dialog.replaceChildren()}}
 dialog.onclick=event=>{if(event.target===dialog)dialog.close()}

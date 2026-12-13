@@ -1,0 +1,84 @@
+body{
+  --paper:#faf6ec;
+  --foil:#edc989;
+  --cloth:#202f40;
+  background:repeating-linear-gradient(42deg,#fff0 0 2px,#ffffff04 2px 3px),repeating-linear-gradient(132deg,#0000 0 2px,#0000000a 2px 3px),var(--cloth);
+}
+main{min-height:calc(100dvh - 100px)}
+.heading,.path,.empty,.pager,nav a{color:var(--paper)}
+.heading{margin:18px 0 14px}
+.heading h2{font-family:Georgia,"Songti SC",SimSun,serif;letter-spacing:1px}
+.heading small,.heading a,.path a,.empty a,footer.wrap{color:#bfccda}
+.heading .collection,.collection b,.collection svg,.path a:hover{color:var(--foil)}
+.strip{padding:0 0 10px;gap:20px}
+.strip a,.strip .chosen{background:none;color:#bfccda;border-radius:0;padding:4px 0 7px}
+.strip .chosen{color:var(--foil);border-bottom:2px solid}
+.filters{color:var(--paper);margin-bottom:10px}
+.filters select,#filter,form{background:#f3f4f6;color:#1b2532;border-radius:8px}
+.cards,.cats,.directory{
+  position:relative;isolation:isolate;gap:14px;padding:12px;border-radius:12px;
+  background:linear-gradient(110deg,#ffffff0a,transparent 24%,#ffffff0c 65%,transparent),#141f2d;
+  border:1px solid #ffffff29;box-shadow:inset 0 2px 7px #0006,0 3px #101a27,0 5px #54606c,0 7px #101a27;
+  touch-action:pan-y pinch-zoom;
+}
+.cards:before,.cats:before,.directory:before{content:"";position:absolute;inset:4px;border:1px dashed #9caebe50;border-radius:8px;pointer-events:none}
+article,.cats a,.directory a{border-radius:10px;box-shadow:0 0 0 2px #71809666,0 3px 6px #0008}
+.card{border-radius:7px}
+.cats a,.directory a{background:linear-gradient(148deg,#fff 40%,#e6eaf0);border:3px solid white;padding:12px 6px}
+.cats a:before,.directory a:before{content:"";position:absolute;top:0;left:0;border-top:13px solid #c0ccda;border-right:13px solid transparent}
+.pager{display:flex;align-items:center;justify-content:center;gap:18px;margin:16px 0 0;font:italic bold 15px Georgia,serif;font-variant-numeric:tabular-nums}
+.pager button{width:46px;height:42px;color:var(--foil)}
+.pager button:disabled{opacity:.28}
+.pager button:first-child{transform:rotate(180deg)}
+.pager label{display:flex;align-items:center;gap:8px;color:#bcc9d6}
+.pager input{width:4ch;text-align:right;color:var(--paper);appearance:textfield;font-size:16px}
+.pager input::-webkit-inner-spin-button,.pager input::-webkit-outer-spin-button{appearance:none}
+.pocket{display:grid;place-items:center;min-height:min(31vw,340px);border:1px dashed #8595a759;background:linear-gradient(128deg,#ffffff06 45%,#ffffff0d 45.3%,transparent 66%);color:#8092a7;border-radius:10px;font-size:30px}
+.media{background:linear-gradient(159deg,var(--wash) 0%,white 92%)}
+.detail{background:linear-gradient(165deg,var(--wash),white 58%)}
+.front{background:white}
+.identity{background:white}
+.cardhead{background:linear-gradient(transparent,var(--wash))}
+.cardhead .mark{mix-blend-mode:multiply}
+.cardfoot{background:white}
+nav .active,nav a:hover{color:var(--foil)}
+@media(max-width:760px){
+  body{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
+  .wrap{width:95%}
+  .heading{margin:14px 5px 10px}
+  .strip{padding-left:5px}
+  .cards,.cats,.directory{padding:9px;gap:10px}
+  nav{background:#14202e;border:0;gap:3px;align-items:end;padding:0 5px env(safe-area-inset-bottom);box-shadow:0 -5px 12px #17233470}
+  nav a{border-radius:8px 8px 0 0;padding:9px 0;gap:3px;color:#c4d0db;background:#2f4054;border-top:1px solid #ffffff21}
+  nav a.active{color:#172334;background:var(--foil);padding-top:13px}
+  nav svg{width:19px;height:19px}
+  .cats img,.series .cover{height:min(24vw,13dvh)}
+  .brands .cover{height:35px}
+  .brands a{gap:4px;padding:9px 4px}
+  .brands .cover:has(b){min-height:35px}
+  .brands .cover{margin:0}
+  .pager{margin-top:12px}
+}
+@media(max-width:600px){
+  .image{aspect-ratio:auto;height:min(36vw,16dvh);padding:3% 4% 1%}
+  .pocket{min-height:min(62vw,31dvh)}
+  .cards{row-gap:14px}
+  .card .mark{margin-top:5%;height:19px}
+  .caption{padding:5% 5% 3%}
+  .card strong{margin-top:4px}
+  .card .serial{padding:3% 5%}
+  .filters label{font-size:12px}
+}
+@media(max-height:680px) and (max-width:600px){
+  .heading{margin:7px 4px}
+  .heading h2{font-size:19px}
+  .strip{padding-bottom:5px}
+  .cards{gap:8px}
+  .image{height:14dvh}
+  .caption{padding:2% 5%}
+  .card .serial{padding:2% 5%}
+  .pager{margin-top:5px}
+  .cardhead,.cardfoot{padding:5px 4%}
+  .identity{padding:2% 4% 3%}
+  .identity h2{font-size:21px}
+}
