@@ -68,13 +68,13 @@ function seriesMarkup(index,picture,count,year,alternates=[],purpose=''){
     <span class="caption"><small><span>${year||''}</span>${purpose?`<span>${escapeText(purpose)}</span>`:''}${count} 款</small><strong>${escapeText(series)}</strong></span>
     </button></article>`
 }
-function cardMarkup(index,picture,newYear){
+function cardMarkup(index,picture,newYear,group=''){
   const [cat,brand,series,name,year,id,image,sport,kind,last]=records[index]
   const years=modelYear(index)
   const short=name.replace(' - ',' ').replace('Shimano Dura-Ace','Dura-Ace')
   return `<article class="tone${cardTone(index)}${newYear?' new-year':''}"><button class="card" data-bike="${index}" aria-label="${escapeText(brand+' '+name+' '+years)}">
     <span class="mark">${badge(brand)}</span>
     <span class="image">${picture}</span>
-    <span class="caption"><small>${years}${spinBikes.has(index)?'<em>3D</em>':''}</small><strong>${escapeText(short)}</strong></span>
+    <span class="caption"><small>${years}${group?`<span class="kit">${escapeText(group)}</span>`:''}${spinBikes.has(index)?'<em>3D</em>':''}</small><strong>${escapeText(short)}</strong></span>
     </button>${saveButton(index)}</article>`
 }

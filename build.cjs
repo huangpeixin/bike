@@ -25,13 +25,21 @@ async function buildThumbnails(rows,source){
 
 function buildAttributes(rows,domestic){
   let specs
-  return rows.map(([cat,,,,,id],index)=>{
+  const groups=['']
+  const codes=Buffer.alloc(rows.length)
+  const attributes=rows.map(([cat,,,,,id],index)=>{
     const regional=id.startsWith('cn:')
     if(!regional&&index%250===0){
       const encoded=read(`data/${index/250}.js`).split('"')[1]
       specs=JSON.parse(gunzipSync(Buffer.from(encoded,'base64')))
     }
     const spec=regional?null:specs[index%250]
+    const group=spec?.groupset
+    if(group?.series){
+      const name=[group.manufacturer,group.series,group.electronic?'电变':''].filter(Boolean).join(' ')
+      if(!groups.includes(name))groups.push(name)
+      codes[index]=groups.indexOf(name)
+    }
     const drive=spec?.propulsion||[]
     const power=cat===4||drive.some(value=>['pedal-assist','throttle'].includes(value))?1:drive.length?2:0
     const frame=spec?.frame
@@ -45,6 +53,9 @@ function buildAttributes(rows,domestic){
     }
     return (power*10+material).toString(36)
   }).join('')
+  if(groups.length>256)throw Error('套件索引已超出单字节容量')
+  fs.writeFileSync('groups.js',`groupNames=${JSON.stringify(groups)}\ngroupCodes=atob('${codes.toString('base64')}')\n`)
+  return attributes
 }
 async function build(){
   buildSync({absWorkingDir:__dirname,entryPoints:['viewer.js'],outfile:'viewer.bundle.js',bundle:true,minify:true,target:'es2022',nodePaths:require.resolve.paths('three')})

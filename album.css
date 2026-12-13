@@ -30,6 +30,11 @@ header .filters select{flex:none;width:78px}
 .brand-profile div{overflow-wrap:anywhere;min-width:0}
 .brand-profile a{margin-left:auto;color:var(--foil);font-size:12px;flex:none;padding:12px 0}
 .brands small{font-size:11px;color:#617184}
+.brands .examples,.kit{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0;max-width:100%}
+.brands a{grid-template-columns:minmax(0,1fr)}
+.brands .examples{font-size:11px;color:#384e65}
+.maker{display:inline-block;padding:7px 3px 5px 0;color:var(--foil);font-size:14px}
+.kit{margin-left:auto}
 .pair-row.differs small{color:#864c0a;font-weight:700}
 .pair-row.differs{background:#fff8e9;padding-inline:6px}
 .overview:has([data-compare][aria-pressed=true]){position:sticky;top:0;z-index:3;background:var(--cloth);padding-bottom:8px}

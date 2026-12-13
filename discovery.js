@@ -64,6 +64,14 @@ function mostCommon(items,label){
 const activity=index=>uses[records[index][7]]||types[records[index][0]]
 const purpose=items=>mostCommon(items,activity)
 const frameMaterial=index=>materials[attributes[index]%10]
+let groupNames=[],groupCodes=''
+function groupName(index){
+  return groupNames[groupCodes.charCodeAt(index)]||regional[records[index][5]]?.[2].find(([label])=>label==='套件')?.[1]||''
+}
+function shortGroup(index){
+  const name=groupName(index).replace(/^(Shimano|SRAM|Campagnolo)\s+/i,'')
+  return name.length<=22?name:''
+}
 function brandOverview(brand,ids,groups){
   const label=aliases[brand]?.split(' ')[0]||brand
   const range=spanYears(ids)
@@ -77,7 +85,7 @@ function searchMatches(ids,terms){
   if(!terms.length)return {ids}
   const words=terms.filter(term=>!yearTerm.test(term))
   if(!words.length)return {ids}
-  const exactSeries=[],models=[],prefix=[],brands=[]
+  const exactSeries=[],models=[],prefix=[],brands=[],seriesParts=[]
   for(const index of ids){
     const [,brand,series,name]=records[index]
     const item=lookup[index]??={brand:normalize(brand),series:normalize(series),name:normalize(name)}
@@ -85,12 +93,16 @@ function searchMatches(ids,terms){
     if(!modelWords.length){brands.push(index);continue}
     const text=modelWords.join('')
     if(text===item.series)exactSeries.push(index)
+    else if(modelWords.includes(item.series))seriesParts.push(index)
     if(item.name===text)models.push(index)
     else if(item.name.startsWith(text)||modelWords.every(word=>(item.parts??=name.toLowerCase().split(/[\s/._-]+/)).includes(word)))prefix.push(index)
   }
   const oneBrand=items=>items.every(index=>records[index][1]===records[items[0]][1])
   if(brands.length)return {ids:brands,brand:oneBrand(brands)&&records[brands[0]][1]}
   if(exactSeries.length)return {ids:exactSeries,series:oneBrand(exactSeries)&&exactSeries.every(index=>records[index][2]===records[exactSeries[0]][2])}
+  if(seriesParts.length&&!models.length&&words.some(word=>seriesParts.every(index=>normalize(groupName(index)).includes(word)))){
+    return {ids:seriesParts,series:oneBrand(seriesParts)&&seriesParts.every(index=>records[index][2]===records[seriesParts[0]][2])}
+  }
   if(models.length||prefix.length){
     const matches=[...models,...prefix]
     return {ids:matches,direct:models.length>0||matches.length<=24||groupSeries(matches).length===1,exact:new Set(models)}
@@ -123,7 +135,7 @@ function spanYears(items){
 }
 function seriesLines(items){
   if(items.length<6)return new Map()
-  for(const label of [modelLine,frameMaterial,activity,modelYear]){
+  for(const label of [modelLine,frameMaterial,activity,shortGroup,modelYear]){
     const lines=new Map()
     const rest=[]
     for(const index of items){
@@ -134,6 +146,7 @@ function seriesLines(items){
     }
     const maxUnknown=label===modelLine ? 0.7 : 0.5
     if(lines.size<2||rest.length>items.length*maxUnknown)continue
+    if(label===shortGroup&&lines.size>10)continue
     if(label!==modelYear){
       if(Math.max(...Array.from(lines.values(),group=>group.length))>items.length*.94)continue
       if(rest.length)lines.set('其他款',rest)
@@ -159,7 +172,8 @@ function seriesOverview(items){
   }).join(''):''
   const [,brand,series]=records[items[0]]
   const restricted=items.length<records.reduce((count,row)=>count+Number(row[1]===brand&&row[2]===series),0)
-  main.querySelector('.wrap').insertAdjacentHTML('afterbegin',`<div class="overview"><div><strong>${escapeText(series)}</strong><small>${escapeText(summary)}</small></div>${restricted?'<button data-all-series>完整系列</button>':''}${items.length>1||comparison?'<button data-compare>对比</button>':''}</div>
+  const brandLink=linkTo({brand,series:'',query:'',year:'',cat:'',material:'',power:'',use:'',saved:''})
+  main.querySelector('.wrap').insertAdjacentHTML('afterbegin',`<div class="overview"><div><a class="maker" href="${brandLink}">${escapeText(aliases[brand]?.split(' ')[0]||brand)} ›</a> <strong>${escapeText(series)}</strong><small>${escapeText(summary)}</small></div>${restricted?'<button data-all-series>完整系列</button>':''}${items.length>1||comparison?'<button data-compare>对比</button>':''}</div>
     ${showLines?`<div class="lines"><button data-line="" aria-pressed="${!lines.has(filters.line)}">全部</button>${choices}</div>`:''}`)
   const strip=main.querySelector('.lines')
   if(strip&&filters.line)strip.scrollLeft=strip.querySelector('[aria-pressed=true]').offsetLeft-45

@@ -14,7 +14,8 @@ function indexRows(limit){
   while(indexed<limit){
     const [cat,brand,series,name,year,id,,sport,kind,last]=records[indexed]
     const facts=regional[id]?.[2].filter(([label])=>!['发布年份','当年参考价','资料说明'].includes(label)).map(([,value])=>value)
-    keys[indexed++]=normalize([brand,aliases[brand]||'',name,series,types[cat],year,last,sport,kind,facts?.join('|')].join('|'))
+    keys[indexed]=normalize([brand,aliases[brand]||'',name,series,types[cat],year,last,sport,kind,groupName(indexed),facts?.join('|')].join('|'))
+    indexed++
   }
 }
 function prepareSearch(){
@@ -24,7 +25,7 @@ function prepareSearch(){
   else setTimeout(prepareSearch,20)
 }
 function searchTerms(text){
-  const terms=text.normalize('NFKC').replace(/(?<!\d)((?:19|20)?\d{2})\s*(?:年款?|款)的?/g,(_,year)=>` ${year.length===2?(Number(year)>90?'19':'20')+year:year} `).replace(/^(20[012]\d)(?=[a-z\u4e00-\u9fff])/i,'$1 ').trim().split(/\s+/).map(normalize).filter(Boolean)
+  const terms=text.normalize('NFKC').replace(/的(?=\s*\d{2,4}(?:年|款))/g,' ').replace(/(?<!\d)((?:19|20)?\d{2})\s*(?:年款?|款)的?/g,(_,year)=>` ${year.length===2?(Number(year)>90?'19':'20')+year:year} `).replace(/^(20[012]\d)(?=[a-z\u4e00-\u9fff])/i,'$1 ').trim().split(/\s+/).map(normalize).filter(Boolean)
   const names=Object.entries(aliases).flatMap(([brand,alias])=>[brand,...alias.split(' ')]).map(normalize).sort((left,right)=>right.length-left.length)
   return terms.flatMap(term=>{
     const brand=names.find(name=>term.length>name.length&&(term.startsWith(name)||term.endsWith(name)))
@@ -230,7 +231,7 @@ function cards(results,exact){
   continuous(main.querySelector('.cards'),activeBikes,(index,position)=>{
     const previous=activeBikes[position-1]
     const newYear=position>0&&modelYear(previous)!==modelYear(index)
-    return cardMarkup(index,photo(index,true,true),newYear)
+    return cardMarkup(index,photo(index,true,true),newYear,shortGroup(index))
   })
 }
 function album(ids,profile){
@@ -265,7 +266,8 @@ function directory(ids){
     continuous(grid,matches,name=>{
       const link=linkTo({brand:name,series:'',picker:''})
       const label=aliases[name]?.split(' ')[0]||name.replace(/ (Bicycles|Bikes|Bicycle)$/i,'')
-      return `<a href="${link}"><span class="cover">${badge(name)}</span>${badges[name]||aliases[name]?`<strong>${escapeText(label)}</strong>`:''}<small>${groups.get(name).size} 个系列</small></a>`
+      const examples=[...groups.get(name)].slice(0,2).join(' · ')
+      return `<a href="${link}"><span class="cover">${badge(name)}</span>${badges[name]||aliases[name]?`<strong>${escapeText(label)}</strong>`:''}<small>${groups.get(name).size} 个系列</small><span class="examples">${escapeText(examples)}</span></a>`
     })
   }
   filterDirectory=showEntries
@@ -486,7 +488,11 @@ function searchNow(){
     window.scrollTo(0,0)
     return
   }
-  changeFilters({query:search.value.trim(),picker:'',series:'',line:'',brand:filters.series?'':filters.brand},!!filters.query)
+  const query=search.value.trim()
+  const terms=searchTerms(query)
+  const otherBrand=filters.brand&&Object.entries(aliases).some(([brand,names])=>
+    brand!==filters.brand&&[brand,...names.split(' ')].some(name=>terms.includes(normalize(name))))
+  changeFilters({query,picker:'',series:'',line:'',brand:filters.series||otherBrand?'':filters.brand},!!filters.query)
 }
 search.oninput=event=>{
   clearTimeout(searchTimer)
@@ -523,7 +529,7 @@ function restoreBike(){
 }
 async function completeAlbum(){
   try{
-    await Promise.all(['catalog.js','china.js?v=8'].map(path=>scriptFile(path,true)))
+    await Promise.all([scriptFile('catalog.js',true),scriptFile('china.js?v=8',true),scriptFile('groups.js?v=1',true).catch(()=>{})])
     records=bikes
     regional=domesticSpecs
     Object.assign(aliases,domesticAliases)
