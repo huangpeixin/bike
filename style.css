@@ -78,38 +78,29 @@ footer a,.source{text-decoration:underline}
 body:has(dialog[open]){overflow:hidden}
 dialog{padding:6px;width:min(92vw,450px);height:min(92dvh,145vw,695px);max-height:96dvh;max-width:100%;border:0;border-radius:24px;color:inherit;overflow:hidden;box-shadow:0 22px 68px #0b132566}
 dialog::backdrop{background:#101927a6;backdrop-filter:blur(9px)}
-.detail{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:100%;border-radius:19px;overflow:hidden;border:1px solid #17273f22;background:linear-gradient(159deg,#fff 0%,var(--wash) 52%,#fff 52.2%);perspective:1200px;position:relative;isolation:isolate}
+.detail{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:100%;border-radius:19px;overflow:hidden;border:1px solid #17273f22;isolation:isolate}
 .detail:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(120deg,transparent 35%,#fff8 35.2%,transparent 54%,#fff8 54.2%,transparent 69%),radial-gradient(#24344728 .7px,transparent 1px) 0 0/5px 5px;mask-image:linear-gradient(120deg,transparent,#000)}
 .cardhead,.cardfoot{display:flex;align-items:center;gap:6px;padding:10px 5%}
 .cardhead .mark{margin:0 auto 0 0;height:32px;font-size:18px}
 .cardhead .mark img{max-width:134px}
 .cardhead button:is(.save,.close){position:static;width:38px;height:38px;background:#ffffffbc;font-size:25px}
-.cardfoot{background:white;border-top:1px dashed #152b4033}
-.cardfoot .serial{padding:0;border:0;width:auto;gap:12px;font-size:13px}
-.flip{margin-left:auto;background:#19212e;color:white;border-radius:24px;font-weight:bold;font-size:14px;padding:11px 17px}
-.faces{position:relative;transform-style:preserve-3d;transition:transform .38s ease-in-out}
-.faces.flipped{transform:rotateY(180deg)}
-.front,.info{position:absolute;inset:0;backface-visibility:hidden;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
-.front{display:flex;flex-direction:column}
-.media{flex:1;display:flex;flex-direction:column;min-height:min(54vw,30dvh);padding:0 4%}
-.visual{flex:1;min-height:min(39vw,20dvh);grid-template:minmax(0,1fr)/minmax(0,1fr);display:grid;place-items:center}
+.cardbody{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.media{padding:0 4%}
+.visual{width:100%;aspect-ratio:1.48;grid-template:minmax(0,1fr)/minmax(0,1fr);display:grid;place-items:center}
 .identity{padding:4% 5% 6%;background:linear-gradient(transparent,white 28%);overflow-wrap:anywhere}
 .identity small{font-weight:bold;color:var(--ink)}
 .identity h2,.info h2{margin-top:7px;font:italic 900 clamp(23px,6.6vw,32px)/1.06 Arial,sans-serif;letter-spacing:-1px}
-@media(prefers-reduced-motion:reduce){.faces{transition:none}}
 .visual img{cursor:zoom-in}
 .tabs{justify-content:center;gap:4px;margin:5px 0;font-size:13px}
 .tabs button{padding:7px 12px;border-radius:20px}
 .tabs [aria-pressed=true]{background:#17181a;color:white}
 .media p{text-align:center}
-.info{padding:14px 5% 26px;overflow-wrap:anywhere;transform:rotateY(180deg);background:white}
-.info h2{margin-bottom:16px;color:var(--ink)}
-.info p,details{line-height:1.8;font-size:14px;color:#565b61;white-space:pre-line}
+.info{padding:0 5% 18px;overflow-wrap:anywhere;background:white}
+.info h3{margin:14px 0;font-size:16px}
+.info p{margin-bottom:16px;line-height:1.8;font-size:14px;color:#565b61;white-space:pre-line}
 dl{display:grid;grid-template-columns:28% 72%;font-size:14px;line-height:1.6;margin-bottom:24px}
 dt,dd{padding:10px 0;border-bottom:1px solid var(--line)}
 dt{color:#797c80}
-details{margin:16px 0}
-summary{font-weight:600;color:#17181a}
 .source{font-size:13px}
 .zoom{position:fixed;inset:0;width:100%;height:100%;background:white;z-index:4;padding:3%;cursor:zoom-out}
 output{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);padding:12px;background:#17181a;color:#fff}

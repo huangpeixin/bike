@@ -2,17 +2,18 @@ body{--paper:#f5f6f8;--foil:#efcd91;--cloth:#1c2939;background:var(--cloth)}
 main{padding-top:20px}
 main:empty{display:none}
 .wrap{max-width:1040px}
-.heading,.heading a,.empty,.empty a,.pager,nav a{color:var(--paper)}
+.heading,.heading a,.empty,.empty a,nav a{color:var(--paper)}
 .heading{gap:16px;margin:0 0 14px;min-height:40px}
 .heading a{font-size:17px;font-weight:bold;overflow-wrap:anywhere}
-.refine{color:var(--foil);font-size:14px;margin-left:auto;min-height:40px;max-width:55%;overflow-wrap:anywhere}
+.matching{display:flex;gap:18px;overflow:auto;margin-bottom:14px;color:var(--foil);white-space:nowrap}
+.matching a{padding:8px 0}
 .filters{color:var(--paper);margin-bottom:14px}
 .filters select,#filter,form{background:#ffffff10;border-radius:10px;color:var(--paper)}
 .filters option{color:#19212e}
 form,#filter:only-child{width:100%;max-width:none}
 #filter,form input{font-size:16px}
 #filter::placeholder,form input::placeholder{color:#b3bdc9}
-.cards,.cats,.directory{touch-action:pan-y pinch-zoom;gap:14px}
+.cards,.cats,.directory{gap:14px}
 article,.cats a,.directory a{border-radius:13px;box-shadow:0 2px 5px #0002}
 article{padding:0}
 .card{border:0;background:linear-gradient(160deg,white,var(--wash) 56%,white 56.2%)}
@@ -26,20 +27,12 @@ article .save:not(.wide){background:transparent}
 .brands .cover{margin:0}
 .brands .cover:has(b){min-height:40px}
 .cats a:last-child{display:flex;align-items:center;justify-content:center;font-weight:bold}
-.pager{display:flex;align-items:center;justify-content:center;gap:14px;margin:14px 0 0;font-size:14px;font-variant-numeric:tabular-nums}
-.pager button{width:44px;height:44px}
-.pager button:disabled{visibility:hidden}
-.pager button:first-child{transform:rotate(180deg)}
-.pager label{display:flex;align-items:center;gap:6px;color:#acb7c5}
-.pager input{width:4ch;text-align:right;color:var(--paper);appearance:textfield;font-size:16px}
-.pager input::-webkit-inner-spin-button,.pager input::-webkit-outer-spin-button{appearance:none}
 .media{background:linear-gradient(159deg,var(--wash),white 92%)}
-.detail,.front,.identity,.cardfoot{background:white}
+.detail,.identity{background:white}
 .cardhead{background:var(--wash)}
 .cardhead .mark{mix-blend-mode:multiply}
 .cardhead button:is(.save,.close){background:transparent}
 .cardfoot{border:0}
-.flip{padding:10px 24px}
 .info dl{margin-top:10px}
 .tabs button{min-width:55px;min-height:38px}
 .turnbar{width:68%;margin:0 auto}
@@ -50,8 +43,6 @@ nav .active,nav a:hover{color:var(--foil)}
   body{padding-bottom:calc(54px + env(safe-area-inset-bottom))}
   .wrap{width:94%}
   main{padding-top:14px}
-  main.album{display:grid;align-items:center;min-height:calc(100dvh - 54px - env(safe-area-inset-bottom));padding-bottom:14px}
-  main.album section{min-width:0}
   .heading{margin-bottom:10px}
   .cards,.cats,.directory{gap:10px}
   nav{background:var(--cloth);border:0;gap:0;padding:0 0 env(safe-area-inset-bottom);backdrop-filter:none}
@@ -60,7 +51,6 @@ nav .active,nav a:hover{color:var(--foil)}
   .cats img,.series .cover{height:min(27vw,16dvh)}
   .brands .cover{height:38px}
   .brands a{min-height:min(24vw,14dvh);padding:8px}
-  .pager{margin-top:8px}
 }
 @media(max-width:600px){
   .image{aspect-ratio:auto;height:min(44vw,20dvh);padding:2% 4%}
@@ -74,8 +64,7 @@ nav .active,nav a:hover{color:var(--foil)}
   .heading{margin-bottom:6px}
   .image{height:16dvh}
   .caption{padding:2% 5% 5%}
-  .pager{margin-top:3px}
-  .cardhead,.cardfoot{padding:5px 4%}
+  .cardhead{padding:5px 4%}
   .identity{padding:2% 4% 3%}
   .identity h2{font-size:21px}
 }

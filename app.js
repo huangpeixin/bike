@@ -12,12 +12,10 @@ const indexes = bikes.map((row,index)=>index)
 const escapeText = value => String(value??'').replace(/[&<>"']/g,letter=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[letter]))
 const normalize = text => text.normalize('NFD').toLowerCase().replace(/[\s\p{M}._/-]/gu,'')
 const keys = bikes.map(([cat,brand,series,name,year,,photo,sport,kind,last])=>normalize([brand,aliases[brand]||'',name,series,types[cat],year,last,sport,kind].join(' ')))
-const number = value => value.toLocaleString('en-US')
 const arrow = '<svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>'
 const heart = '<svg viewBox="0 0 24 24"><path d="M12 21 3.8 13C-2 6 6 0 12 6.7 18 0 26 6 20.2 13Z"/></svg>'
 const garage = new Set()
 try { JSON.parse(localStorage.veloGarage||'[]').forEach(id=>garage.add(id)) } catch {}
-let results = []
 let toastTimer
 function toast(message){
   const output=document.querySelector('output')
@@ -94,59 +92,28 @@ function popular(ids){
 }
 const cardTone=index=>({6765:0,60880:1,27658:2,60995:3,5234:4,67097:5})[index]??index%6
 const serial=index=>`<span class="serial">№ ${String(index+1).padStart(5,'0')}</span>`
-const albumPages=new Map()
-function paginate(grid,items,draw){
-  const columns=getComputedStyle(grid).gridTemplateColumns.split(' ').length
-  const rows=grid.matches('.brands')?5:grid.matches('.cats,.series')?3:2
-  const size=columns*rows
-  const pages=Math.ceil(items.length/size)
-  const key=JSON.stringify([location.hash||'#home',...Array.from(main.querySelectorAll('select,.filters input,#filter'),control=>control.type==='checkbox'?control.checked:control.value)])
-  const pager=grid.parentElement.querySelector('.pager')||document.createElement('div')
-  pager.className='pager'
-  pager.hidden=pages<2
-  pager.innerHTML=`<button aria-label="上一页">${arrow}</button><label><input aria-label="页码" inputmode="numeric" type="number" min="1" max="${pages}"> / ${number(pages)}</label><button aria-label="下一页">${arrow}</button>`
-  grid.after(pager)
-  const input=pager.querySelector('input')
-  const [prev,next]=pager.querySelectorAll('button')
-  let page=0
-  function go(target){
-    const old=page
-    page=Math.max(1,Math.min(pages,Math.round(target)||1))
-    input.value=page
-    if(old===page)return
-    prev.disabled=page===1
-    next.disabled=page>=pages
-    albumPages.set(key,(page-1)*size)
-    const block=items.slice((page-1)*size,page*size)
-    draw(block)
-    grid.hidden=!items.length
-    if(old){
-      if(grid.getBoundingClientRect().top<0)window.scrollTo(0,0)
-      if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
-        grid.animate([{transform:`perspective(900px) rotateY(${page>old?9:-9}deg)`,opacity:.65},{transform:'none',opacity:1}],{duration:210,easing:'ease-out'})
+let observer
+function continuous(grid,items,markup){
+  observer?.disconnect()
+  grid.replaceChildren()
+  grid.hidden=!items.length
+  let offset=0
+  function append(){
+    const block=items.slice(offset,offset+36)
+    grid.insertAdjacentHTML('beforeend',block.map(markup).join(''))
+    offset+=block.length
+    if(offset<items.length)observer.observe(grid.lastElementChild)
+  }
+  observer=new IntersectionObserver(entries=>{
+    if(entries.some(entry=>entry.isIntersecting&&entry.target===grid.lastElementChild)&&grid.isConnected){
+      observer.disconnect()
+      append()
     }
-  }
-  prev.onclick=()=>go(page-1)
-  next.onclick=()=>go(page+1)
-  input.onfocus=()=>input.select()
-  input.onchange=()=>go(Number(input.value))
-  input.onkeydown=event=>{if(event.key==='Enter')input.blur()}
-  let origin
-  grid.ontouchstart=event=>{origin=event.touches.length===1?event.touches[0]:null}
-  grid.ontouchend=event=>{
-    if(!origin||event.touches.length)return
-    const touch=event.changedTouches[0]
-    const distance=origin.clientX-touch.clientX
-    if(Math.abs(distance)>52&&Math.abs(distance)>Math.abs(origin.clientY-touch.clientY)*1.6)go(page+Math.sign(distance))
-    origin=null
-  }
-  go(1+Math.floor((albumPages.get(key)||0)/size))
+  },{rootMargin:'900px 0px'})
+  append()
 }
-function cards(){
-  const grid=document.querySelector('.cards')
-  grid.hidden=false
-  paginate(grid,results,block=>{
-  grid.innerHTML=block.map(index=>{
+function cards(results){
+  continuous(main.querySelector('.cards'),results,index=>{
     const [cat,brand,series,name,year,id,image,sport,kind,last]=bikes[index]
     const years=last&&last!==year?`${year}–${last}`:year
     const short=name.replace(' - ',' ').replace('Shimano Dura-Ace','Dura-Ace')
@@ -156,11 +123,9 @@ function cards(){
       <span class="image">${photo(index,true,true)}</span>
       <span class="caption"><small>${years}${spinBikes.has(index)?'<em>360°</em>':''}</small><strong>${escapeText(short)}</strong></span>
       </button>${saveButton(index)}</article>`
-  }).join('')
   })
 }
 function list(ids,{title='',back='',byType=false,filterable=false}={}){
-  results=ids
   filterable=ids.length>1&&(filterable||byType)
   const brands=byType?[...new Set(ids.map(index=>bikes[index][1]))].sort((left,right)=>left.localeCompare(right)):[]
   const brandFilter=byType?`<select aria-label="品牌"><option value="">全部品牌</option>${brands.map(name=>`<option value="${escapeText(name)}">${escapeText(name)} ${aliases[name]||''}</option>`).join('')}</select>`:''
@@ -171,30 +136,24 @@ function list(ids,{title='',back='',byType=false,filterable=false}={}){
   }
   const empty=location.hash==='#garage'?`<a href="#home">去图鉴收集 ${arrow}</a>`:'没有匹配的车型'
   main.innerHTML=`<section class="wrap">
-    ${title||filterable?`<div class="heading">${title?`<a href="${back}">‹ ${escapeText(title)}</a>`:''}${filterable?'<button type="button" class="refine" aria-expanded="false" aria-controls="filters">筛选</button>':''}</div>`:''}
-    ${filterable?`<div id="filters" class="filters" hidden>${brandFilter}<select aria-label="年份"><option value="">全部年份</option>${[...years].sort((first,second)=>second-first).map(year=>`<option>${year}</option>`).join('')}</select><label><input type="checkbox"> 仅看有图</label></div>`:''}
+    ${title?`<div class="heading"><a href="${back}">‹ ${escapeText(title)}</a></div>`:''}
+    ${filterable?`<div class="filters">${brandFilter}<select aria-label="年份"><option value="">全部年份</option>${[...years].sort((first,second)=>second-first).map(year=>`<option>${year}</option>`).join('')}</select><label><input type="checkbox"> 仅看有图</label></div>`:''}
     <div class="cards"></div><div class="empty" ${ids.length?'hidden':''}>${empty}</div>
     </section>`
-  if(!filterable)return cards()
+  cards(ids)
+  if(!filterable)return
   const filters=main.querySelector('.filters')
-  const refine=main.querySelector('.refine')
-  refine.onclick=()=>{
-    filters.hidden=!filters.hidden
-    refine.setAttribute('aria-expanded',String(!filters.hidden))
-  }
   filters.onchange=()=>{
     const year=Number(document.querySelector('[aria-label="年份"]').value)
     const brand=document.querySelector('.filters [aria-label="品牌"]')?.value
     const withImage=document.querySelector('.filters input').checked
-    results=ids.filter(index=>{
+    const results=ids.filter(index=>{
       const row=bikes[index]
       return (!brand||brand===row[1])&&(!withImage||row[6])&&(!year||year>=row[4]&&year<=(row[9]||row[4]))
     })
-    refine.textContent=[brand,year||'',withImage?'有图':''].filter(Boolean).join(' · ')||'筛选'
     document.querySelector('.empty').hidden=!!results.length
-    cards()
+    cards(results)
   }
-  cards()
 }
 function directory(ids,cat,brand){
   const groups=new Map()
@@ -210,51 +169,48 @@ function directory(ids,cat,brand){
     const alternate=withPhoto.filter(index=>index!==cover).slice(0,2)
     return {name,items,cover,priority,alternate}
   }).sort((first,second)=>second.priority-first.priority||second.items.length-first.items.length)
-  main.insertAdjacentHTML('beforeend',`<section class="wrap"><div class="heading">${brand?`<a href="#brands/${cat}">‹ ${escapeText(brand)}</a>`:''}<input id="filter" type="search" placeholder="查找${brand?'系列':'品牌'}" aria-label="筛选"></div>
+  main.insertAdjacentHTML('beforeend',`<section class="wrap">${brand?`<div class="heading"><a href="#brands/${cat}">‹ ${escapeText(brand)}</a><input id="filter" type="search" placeholder="查找系列" aria-label="筛选"></div>`:''}
     <div class="directory ${brand?'series':'brands'}"></div><p class="empty" hidden>没有匹配项</p></section>`)
   const grid=document.querySelector('.directory')
   const input=document.querySelector('#filter')
-  input.oninput=()=>{
-    const query=normalize(input.value)
+  function showEntries(){
+    const query=normalize(input?.value||'')
     const matches=entries.filter(({name})=>normalize(name+' '+(brand?'':aliases[name]||'')).includes(query))
     document.querySelector('.empty').hidden=!!matches.length
-    grid.hidden=false
-    paginate(grid,matches,block=>{
-      grid.innerHTML=block.map(({name,items,cover,alternate})=>{
+    continuous(grid,matches,({name,cover,alternate})=>{
       const link=brand?`models/${cat}/${encodeURIComponent(brand)}/`:`series/${cat}/`
       const picture=brand?(cover===undefined?'<small>暂无实车图</small>':photo(cover,true,true)):badge(name)
       const label=brand?name:aliases[name]?.split(' ')[0]||name.replace(/ (Bicycles|Bikes|Bicycle)$/i,'')
       return `<a href="#${link}${encodeURIComponent(name)}"><span class="cover" data-alternate="${alternate.join(',')}">${picture}</span>${brand||badges[name]?`<strong>${escapeText(label)}</strong>`:''}</a>`
-      }).join('')
     })
   }
-  input.oninput()
+  if(input)input.oninput=showEntries
+  showEntries()
 }
 function render(reset=true){
+  observer?.disconnect()
+  clearTimeout(searchTimer)
   const [page='home',cat='all',brand,series]=(location.hash.slice(1)||'home').split('/').map(decodeURIComponent)
   if(reset){
     dialog.close()
     window.scrollTo(0,0)
   }
   const byType=page==='all'||(page==='home'&&cat!=='all')
-  const tab=byType?'types':['series','models'].includes(page)?'brands':page
+  const tab=byType?'types':['series','models','search'].includes(page)?'brands':page
   document.querySelectorAll('nav a').forEach(link=>link.classList.toggle('active',link.hash==='#'+tab))
   main.innerHTML=''
-  main.classList.toggle('album',tab==='home'||page==='types')
-  search.form.hidden=page!=='search'
-  search.form.querySelector('.refine')?.remove()
+  search.form.hidden=page!=='search'&&page!=='brands'
   if(page!=='search') search.value=''
   if(page==='home'&&!byType){
     list(featured)
   }else if(page==='types'){
     main.innerHTML=categories()
-    const grid=main.querySelector('.cats')
-    paginate(grid,[...grid.children],block=>grid.replaceChildren(...block))
   }
   else if(page==='garage') list(indexes.filter(index=>garage.has(bikes[index][5])))
   else if(page==='search'){
     if(!location.hash.includes('/')){
       search.value=''
+      directory(indexes,'all')
       search.focus()
       return
     }
@@ -262,10 +218,9 @@ function render(reset=true){
     const query=cat.split(/\s+/).map(normalize)
     const matches=indexes.filter(index=>query.every(term=>keys[index].includes(term)))
     list(sortBikes(matches),{filterable:true})
-    const refine=main.querySelector('.refine')
-    if(refine){
-      search.form.append(refine)
-      main.querySelector('.heading').remove()
+    const brands=[...new Set(matches.map(index=>bikes[index][1]))].filter(name=>query.every(term=>normalize(name+' '+(aliases[name]||'')).includes(term)))
+    if(brands.length){
+      main.querySelector('section').insertAdjacentHTML('afterbegin',`<div class="matching">${brands.map(name=>`<a href="#series/all/${encodeURIComponent(name)}">${escapeText(name)}</a>`).join('')}</div>`)
     }
   }else{
     const ids=indexes.filter(index=>{
@@ -294,7 +249,7 @@ function searchNow(){
   clearTimeout(searchTimer)
   if(search.form.hidden)return
   const term=search.value.trim()
-  const hash=term?'#search/'+encodeURIComponent(term):'#search'
+  const hash=term?'#search/'+encodeURIComponent(term):'#brands'
   if(location.hash===hash)return
   history.replaceState(null,'',hash)
   const value=search.value
@@ -320,11 +275,4 @@ document.addEventListener('keydown',event=>{
   }
 })
 window.addEventListener('hashchange',()=>render())
-for(const breakpoint of [600,760,990]){
-  matchMedia(`(max-width:${breakpoint}px)`).onchange=()=>{
-    if(main.querySelector('.cards'))cards()
-    else if(main.querySelector('.directory'))main.querySelector('#filter').oninput()
-    else render(false)
-  }
-}
 render()

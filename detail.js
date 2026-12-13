@@ -65,9 +65,9 @@ function describe(index,spec){
     ${field('前避震',suspension?.front?.travel&&suspension.front.travel+' mm')}${field('后避震',suspension?.rear?.travel&&suspension.rear.travel+' mm')}
     ${motors.map(motor=>field('电机',[motor.manufacturer,motor.model,motor.rated_power&&motor.rated_power+' W',motor.max_torque&&motor.max_torque+' Nm'].filter(Boolean).join(' '))+field('电池',motor.battery?.capacity&&motor.battery.capacity+' Wh')).join('')}
     ${field('尺码',unique(sizes.map(size=>size[0])))}${field('配色',unique(colors))}</dl>
-    ${geometry?`<details><summary>车架几何（mm）</summary><dl>${geometry}</dl></details>`:''}
-    ${parts.length?`<details><summary>零件清单</summary><dl>${parts.map(([key,value])=>field(translate(key),value)).join('')}</dl></details>`:''}
-    <details><summary>${spec.description?'原文介绍':'车型介绍'}</summary>${escapeText(spec.description||blurbs[cat])}</details>
+    ${geometry?`<h3>车架几何（mm）</h3><dl>${geometry}</dl>`:''}
+    ${parts.length?`<h3>零件清单</h3><dl>${parts.map(([key,value])=>field(translate(key),value)).join('')}</dl>`:''}
+    <p>${escapeText(spec.description||blurbs[cat])}</p>
     <small>数据改编自 <a class="source" target="_blank" rel="noopener" href="https://github.com/bikeindex/bikebook/blob/4ef5189d7f3a5be8f92c486dec4a2da1ca5f631b/vehicle_models/${escapeText(id)}.json">Bike Index · BikeBook</a> · <a class="source" target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></small>`
 }
 function setupViews(index,visual,hint){
@@ -198,25 +198,16 @@ async function openBike(index){
   dialog.setAttribute('aria-label',`${brand} ${name}`)
   dialog.innerHTML=`<div class="detail">
     <div class="cardhead"><span class="mark">${badge(brand)}</span>${saveButton(index)}<button class="close" aria-label="关闭">×</button></div>
-    <div class="faces"><section class="front">
+    <div class="cardbody">
     <div class="media"><div class="visual">${photo(index,false)}</div>
     ${hasViews?`<div class="tabs"><button aria-pressed="true">实车</button><button data-turn aria-pressed="false">360°</button>${index===6765?'<button aria-pressed="false">细节</button>':''}</div>
     <div class="turnbar" hidden><input type="range" min="0" step="1" aria-label="切换角度"></div>`:''}
     <p class="muted"></p></div>
     <div class="identity"><small>${types[cat]}　/　${year}</small><h2>${escapeText(name)}</h2></div>
-    </section><section class="info" inert><h2>${escapeText(name)}</h2><div id="specs">正在读取档案…</div></section></div>
-    <div class="cardfoot">${serial(index)}<button class="flip" aria-pressed="false">参数</button></div></div>`
+    <section class="info" id="specs">正在读取档案…</section>${serial(index)}</div></div>`
   dialog.showModal()
   dialog.scrollTop=0
   dialog.querySelector('.close').onclick=()=>dialog.close()
-  const flip=dialog.querySelector('.flip')
-  flip.onclick=()=>{
-    const back=dialog.querySelector('.faces').classList.toggle('flipped')
-    dialog.querySelector('.front').inert=back
-    dialog.querySelector('.info').inert=!back
-    flip.ariaPressed=String(back)
-    flip.textContent=back?'正面':'参数'
-  }
   const visual=dialog.querySelector('.visual')
   const hint=dialog.querySelector('.media p')
   if(hasViews)setupViews(index,visual,hint)
