@@ -59,20 +59,24 @@ function groupSeries(ids){
   return [...groups.values()].map(items=>items.sort(coverOrder))
 }
 const seriesYear=items=>items.reduce((year,index)=>Math.max(year,lastYear(index)),0)
-function seriesMarkup(index,picture,count,year,alternates=[],purpose=''){
+function seriesMarkup(index,picture,count,year,alternates=[],inBrand=false){
   const [,brand,series]=records[index]
   const date=year?`${year} 款`:''
   return `<article class="tone${cardTone(index)}"><button class="card" data-series="${index}" aria-label="${escapeText(brand+' '+series)} ${date} ${count} 款">
-    ${purpose?'':`<span class="mark">${badge(brand)}</span>`}
+    ${inBrand?'':`<span class="mark">${badge(brand)}</span>`}
     <span class="image" data-alternate="${alternates.join(',')}">${picture}</span>
-    <span class="caption"><strong>${escapeText(series)}</strong><small>${purpose?escapeText(purpose):`${year?year+' · ':''}${count} 款`}</small></span>
+    <span class="caption"><strong>${escapeText(series)}</strong><small>${year?year+' · ':''}${count} 款</small></span>
     </button></article>`
 }
 function cardMarkup(index,picture,newYear,group='',context=''){
   const [cat,brand,series,name,year,id,image,sport,kind,last]=records[index]
   const years=modelYear(index)
   const grouped=context==='series'
-  const title=grouped&&name.toLowerCase().startsWith(series.toLowerCase()+' ')?name.slice(series.length+1):name
+  let title=name
+  if(grouped&&series){
+    const start=` ${name} `.toLowerCase().indexOf(` ${series} `.toLowerCase())
+    if(start>=0)title=(name.slice(0,start)+name.slice(start+series.length+1)).trim()||name
+  }
   const short=title.replace(' - ',' ').replace('Shimano Dura-Ace','Dura-Ace')
   return `${newYear&&grouped?`<h3 class="year-heading">${years}</h3>`:''}<article class="tone${cardTone(index)}${newYear?' new-year':''}"><button class="card" data-bike="${index}" aria-label="${escapeText(brand+' '+name+' '+years)}">
     ${context?'':`<span class="mark">${badge(brand)}</span>`}

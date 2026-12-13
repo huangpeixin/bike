@@ -243,10 +243,9 @@ function album(ids,profile){
     const snapshot=!ranked&&firstSeries.find(([cover])=>cover===index)
     const count=snapshot?snapshot[1]:items.length
     const year=snapshot?snapshot[2]:seriesYear(items)
-    if(count===1)return cardMarkup(index,photo(index,true,true),false,'',profile?'brand':'')
-    return seriesMarkup(index,photo(index,true,true),count,year,items.slice(1,3).filter(other=>records[other][6]),profile?purpose(items):'')
+    return seriesMarkup(index,photo(index,true,albumGroups.length>1),count,year,items.slice(1,3).filter(other=>records[other][6]),!!profile)
   })
-  if(profile&&ids.length)brandOverview(profile,albumGroups)
+  if(profile)brandOverview(profile)
 }
 function directory(ids){
   const groups=new Map()
@@ -328,7 +327,11 @@ savedButton.onclick=()=>changeFilters({saved:filters.saved?'':'1',picker:'',seri
 findButton.onclick=()=>toggleSearch(search.form.hidden)
 search.form.querySelector('button').onclick=()=>filters.picker?changeFilters({picker:''}):toggleSearch(false)
 brandButton.onclick=()=>changeFilters({picker:filters.picker==='brand'?'':'brand',query:'',series:'',saved:''})
-seriesButton.onclick=()=>history.state?.fromAlbum?history.back():changeFilters({series:'',line:'',query:''})
+seriesButton.onclick=()=>{
+  if(brandButton.classList.contains('brand-profile'))return changeFilters({brand:'',query:'',line:''})
+  if(history.state?.fromAlbum)return history.back()
+  changeFilters({series:'',line:'',query:''})
+}
 rail.onclick=event=>{
   if(event.target.matches('button'))changeFilters({cat:event.target.dataset.cat,series:'',picker:'',brand:filters.series?'':filters.brand})
 }
@@ -370,6 +373,9 @@ function renderRoute(reset){
   header.classList.remove('away')
   header.querySelector('.overview')?.remove()
   header.querySelector('[data-compare]')?.remove()
+  brandButton.classList.remove('brand-profile')
+  brandButton.ariaLabel='品牌'
+  seriesButton.ariaLabel='返回系列列表'
   for(const button of rail.children){
     const active=button.dataset.cat===(cat||'')
     button.ariaPressed=String(active)
@@ -433,7 +439,6 @@ function renderRoute(reset){
     const line=seriesOverview(ids.sort(yearOrder))
     cards(line||ids,null,true)
     updateComparison()
-    for(const image of main.querySelectorAll('.lines img[data-src]'))imageObserver.observe(image)
   }
   else if(saved||result.direct)cards(ids,result.exact)
   else album(ids,result.brand||(!query&&brand))

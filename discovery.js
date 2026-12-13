@@ -16,39 +16,44 @@ const refine=document.querySelector('#refine')
 const facets=document.querySelector('#facets')
 const choices=document.querySelector('#choices')
 const options=choices.querySelector('.options')
-facets.innerHTML=Object.keys(facetOptions).map(key=>
-  `<button data-key="${key}" aria-haspopup="dialog" aria-controls="choices"></button>`
-).join('')+'<button data-reset>重置</button>'
-function toggleFacets(open){
-  facets.hidden=!open
-  refine.ariaExpanded=String(open)
+const facetKeys=Object.keys(facetOptions)
+let draft={}
+facets.innerHTML=facetKeys.map(key=>`<button data-key="${key}"></button>`).join('')
+refine.onclick=()=>{
+  draft=Object.fromEntries(facetKeys.map(key=>[key,filters[key]||'']))
+  choices.showModal()
+  openChoices(facetKeys.find(key=>draft[key])||'year')
 }
-refine.onclick=()=>toggleFacets(facets.hidden)
 function openChoices(key){
-  const [label,values]=facetOptions[key]
+  const changed=facetKeys.some(field=>field!=='year'&&draft[field]!==(filters[field]||''))
+  const values=key==='year'&&changed?allYears:facetOptions[key][1]
   const entries=key==='year'?values.map(year=>[String(year),year]):Object.entries(values).filter(([,name])=>name)
   choices.dataset.field=key
-  choices.querySelector('h2').textContent=label
+  updateDraft()
   options.innerHTML=[['','不限'],...entries].map(([value,name])=>
-    `<button data-value="${value}" aria-pressed="${value===(filters[key]||'')}">${escapeText(name)}</button>`
+    `<button data-value="${value}" aria-pressed="${value===draft[key]}">${escapeText(name)}</button>`
   ).join('')
-  choices.showModal()
   const selected=options.querySelector('[aria-pressed=true]')||options.firstElementChild
   selected.focus({preventScroll:true})
   selected.scrollIntoView({block:'nearest'})
 }
-facets.onclick=event=>{
-  const button=event.target.closest('button')
-  if(!button)return
-  if(button.dataset.key)openChoices(button.dataset.key)
-  else changeFilters({year:'',material:'',power:'',use:''})
-}
 choices.onclick=event=>{
-  const option=event.target.closest('[data-value]')
-  if(option){
+  const button=event.target.closest('button')
+  if(event.target===choices||button?.closest('.choice-head'))return choices.close()
+  if(!button)return
+  if(button.dataset.key)return openChoices(button.dataset.key)
+  if(button.hasAttribute('data-reset')){
+    for(const key of facetKeys)draft[key]=''
+    return openChoices(choices.dataset.field)
+  }
+  if(button.hasAttribute('data-apply')){
     choices.close()
-    changeFilters({[choices.dataset.field]:option.dataset.value})
-  }else if(event.target===choices||event.target.closest('.choice-head button'))choices.close()
+    changeFilters(draft)
+  }else if(button.hasAttribute('data-value')){
+    draft[choices.dataset.field]=button.dataset.value
+    for(const option of options.children)option.ariaPressed=String(option===button)
+    updateDraft()
+  }
 }
 options.onkeydown=event=>{
   const columns=getComputedStyle(options).gridTemplateColumns.split(' ').length
@@ -58,16 +63,18 @@ options.onkeydown=event=>{
   options.children[[...options.children].indexOf(event.target)+step]?.focus()
 }
 function updateFacets(){
-  const count=Object.keys(facetOptions).filter(key=>filters[key]).length
+  const count=facetKeys.filter(key=>filters[key]).length
+  refine.dataset.count=count||''
   refine.querySelector('span').textContent=count?`筛选 ${count}`:'筛选'
   refine.classList.toggle('active',!!count)
   refine.disabled=!!filters.picker
-  if(filters.picker||!count)toggleFacets(false)
-  facets.querySelector('[data-reset]').hidden=!count
+}
+function updateDraft(){
   for(const button of facets.querySelectorAll('[data-key]')){
     const key=button.dataset.key
     const [label,values]=facetOptions[key]
-    const selected=key==='year'?filters.year:values[filters[key]]
+    const selected=key==='year'?draft.year:values[draft[key]]
+    button.ariaPressed=String(key===choices.dataset.field)
     button.textContent=selected||label
     button.classList.toggle('active',!!selected)
     button.ariaLabel=selected?`${label} ${selected}`:label
@@ -96,16 +103,7 @@ function matchesFacets(index){
 }
 const yearTerm=/^(199[89]|20[012]\d)$/
 const lookup=[]
-function mostCommon(items,label){
-  const counts=new Map()
-  for(const index of items){
-    const value=label(index)
-    if(value)counts.set(value,(counts.get(value)||0)+1)
-  }
-  return [...counts].sort((left,right)=>right[1]-left[1])[0]?.[0]||''
-}
 const activity=index=>uses[records[index][7]]||types[records[index][0]]
-const purpose=items=>mostCommon(items,activity)
 const frameMaterial=index=>materials[attributes[index]%10]
 let groupNames=[],groupCodes=''
 function groupName(index){
@@ -115,13 +113,17 @@ function shortGroup(index){
   const name=groupName(index).replace(/^(Shimano|SRAM|Campagnolo)\s+/i,'')
   return name.length<=22?name:''
 }
-function brandOverview(brand,groups){
+function showBack(label){
+  seriesButton.hidden=false
+  seriesButton.ariaLabel=label
+  seriesButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4-8 8 8 8"/></svg>'
+}
+function brandOverview(brand){
   const label=aliases[brand]?.split(' ')[0]||brand
-  const reset=linkTo({brand:'',series:'',query:'',year:'',cat:'',material:'',power:'',use:''})
-  main.querySelector('.wrap').insertAdjacentHTML('afterbegin',`<div class="brand-profile">
-    <span>${badge(brand)}</span><div>${label!==brand?`<strong>${escapeText(label)}</strong>`:''}
-    <small>${groups.length} 个系列</small></div>
-    <a href="${reset}">全部品牌</a></div>`)
+  showBack('返回全部品牌')
+  brandButton.classList.add('brand-profile')
+  brandButton.innerHTML=badge(brand)
+  brandButton.ariaLabel=`${label}，切换品牌`
 }
 function searchMatches(ids,terms){
   if(!terms.length)return {ids}
@@ -201,18 +203,18 @@ function seriesOverview(items){
   if(!items.length)return
   const lines=seriesLines(items)
   const showLines=lines.size>1
-  const choices=showLines?[...lines].map(([line,group])=>{
-    const cover=group.find(index=>records[index][6])??group[0]
-    return `<button data-line="${escapeText(line)}" aria-pressed="${line===filters.line}">
-      <span class="cover" data-alternate="${group.filter(index=>index!==cover&&records[index][6]).slice(0,2)}">${photo(cover,true,true)}</span>
-      <strong>${escapeText(line)}</strong></button>`
-  }).join(''):''
+  const labels=[...lines.keys()]
+  if(labels.every(line=>/^SL\d+$/.test(line)||line==='其他款')){
+    labels.sort((left,right)=>(Number(right.slice(2))||0)-(Number(left.slice(2))||0))
+  }
+  const choices=showLines?labels.map(line=>
+    `<button data-line="${escapeText(line)}" aria-pressed="${line===filters.line}">${escapeText(line)}</button>`
+  ).join(''):''
   const [,brand,series]=records[items[0]]
   const restricted=items.length<records.reduce((count,row)=>count+Number(row[1]===brand&&row[2]===series),0)
   const summary=[!restricted&&spanYears(items),`${items.length} 款`].filter(Boolean).join(' · ')
   const brandLink=linkTo({brand,series:'',query:'',year:'',cat:'',material:'',power:'',use:'',saved:''})
-  seriesButton.hidden=false
-  seriesButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4-8 8 8 8"/></svg>'
+  showBack('返回系列列表')
   seriesButton.insertAdjacentHTML('afterend',`<div class="overview"><a class="maker" href="${brandLink}">${escapeText(aliases[brand]?.split(' ')[0]||brand)}</a> <strong>${escapeText(series)}</strong><small>${escapeText(summary)}${restricted?'<button data-all-series>完整系列</button>':''}</small></div>${items.length>1||comparison?'<button data-compare>对比</button>':''}`)
   if(showLines)main.querySelector('.wrap').insertAdjacentHTML('afterbegin',`<div class="lines"><button data-line="" aria-pressed="${!lines.has(filters.line)}">全部</button>${choices}</div>`)
   const strip=main.querySelector('.lines')
