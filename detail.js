@@ -21,6 +21,7 @@ const translate=value=>translations[value]||value
 const unique=items=>[...new Set(items.filter(Boolean))].join(' / ')
 const field=(name,value)=>value?`<dt>${escapeText(name)}</dt><dd>${escapeText(value)}</dd>`:''
 const chunks=new Map()
+const requests=new Map()
 let current
 function scriptFile(src){
   return new Promise((resolve,reject)=>{
@@ -39,9 +40,13 @@ function loadSpecs(encoded){
 }
 async function getSpecs(index){
   const key=Math.floor(index/250)
-  if(!chunks.has(key)) await scriptFile(`data/${key}.js`)
+  if(!chunks.has(key)){
+    if(!requests.has(key))requests.set(key,scriptFile(`data/${key}.js`).finally(()=>requests.delete(key)))
+    await requests.get(key)
+  }
   if(chunks.size>8) chunks.delete(chunks.keys().next().value)
-  return (await chunks.get(key))[index%250]
+  try{return (await chunks.get(key))[index%250]}
+  catch(error){chunks.delete(key);throw error}
 }
 function describe(index,spec){
   const [cat,brand,series,name,year,id,image,sport,kind,last,official]=bikes[index]
@@ -82,10 +87,10 @@ function setupViews(index,visual,hint){
   const context=canvas.getContext('2d')
   const positions=['传动侧','右前方','正前方','左前方','非传动侧','左后方','正后方','右后方']
   const source=[`photos/${index}.webp`]
-  const bmc=slot=>['angles/bmc.png',2,slot]
-  const tarmac=slot=>['angles/tarmac.png',3,slot]
+  const bmc=slot=>['angles/bmc.webp',2,slot]
+  const tarmac=slot=>['angles/tarmac.webp',3,slot]
   const frames=index===6765?
-    [source,['angles/bmc-2.jpg'],bmc(0),bmc(1),['angles/bmc-side.png',2,2],bmc(2),bmc(3),['angles/bmc-3.jpg']]:
+    [source,['angles/bmc-2.jpg'],bmc(0),bmc(1),['angles/bmc-side.webp',2,2],bmc(2),bmc(3),['angles/bmc-3.jpg']]:
     [source,tarmac(0),tarmac(1),tarmac(2),tarmac(3),tarmac(6),tarmac(7),tarmac(8)]
   const closeups=[['angles/bmc-4.jpg'],['angles/bmc-5.jpg']]
   const cache=new Map()
@@ -174,7 +179,7 @@ function setupViews(index,visual,hint){
   }
   real.onclick=()=>select(real)
   turn.onclick=()=>select(turn)
-  turn.onpointerdown=()=>frames.forEach(prepare)
+  if(!navigator.connection?.saveData)frames.forEach(prepare)
   if(details)details.onclick=()=>select(details)
   slider.oninput=()=>show(Number(slider.value))
   let start
@@ -190,6 +195,48 @@ function setupViews(index,visual,hint){
   }
   canvas.onlostpointercapture=()=>start=null
 }
+function showZoom(index){
+  const large=document.createElement('button')
+  large.className='zoom'
+  large.ariaLabel='关闭大图'
+  large.innerHTML=photo(index,false)
+  large.onclick=()=>history.back()
+  dialog.append(large)
+  large.focus()
+}
+function changeBike(direction){
+  if(dialog.querySelector('.zoom'))return
+  const offset=activeBikes.indexOf(current)+direction
+  const next=activeBikes[offset]
+  if(next===undefined)return
+  const grid=main.querySelector('.cards')
+  if(offset>=grid.childElementCount)appendCards()
+  history.replaceState({bike:next},'')
+  openBike(next)
+  const card=grid.children[offset]
+  const rect=card.getBoundingClientRect()
+  if(rect.top<0||rect.bottom>innerHeight-54)window.scrollBy(0,rect.top-(innerHeight-rect.height)/2)
+}
+let gesture
+dialog.ontouchstart=event=>{
+  gesture=event.touches.length===1&&!event.target.closest('.turning,.turnbar,button,.zoom,a')?event.touches[0]:null
+}
+dialog.ontouchend=event=>{
+  if(!gesture||event.touches.length)return
+  const touch=event.changedTouches[0]
+  const distance=gesture.clientX-touch.clientX
+  if(Math.abs(distance)>55&&Math.abs(distance)>Math.abs(gesture.clientY-touch.clientY)*1.7){
+    if(event.cancelable)event.preventDefault()
+    changeBike(Math.sign(distance))
+  }
+  gesture=null
+}
+dialog.ontouchcancel=()=>gesture=null
+dialog.onkeydown=event=>{
+  if(event.target.matches('input')||!['ArrowLeft','ArrowRight'].includes(event.key))return
+  event.preventDefault()
+  changeBike(event.key==='ArrowRight'?1:-1)
+}
 async function openBike(index){
   current=index
   const [cat,brand,series,name,year,id,image,sport,kind]=bikes[index]
@@ -199,26 +246,23 @@ async function openBike(index){
   dialog.innerHTML=`<div class="detail">
     <div class="cardhead"><span class="mark">${badge(brand)}</span>${saveButton(index)}<button class="close" aria-label="关闭">×</button></div>
     <div class="cardbody">
-    <div class="media"><div class="visual">${photo(index,false)}</div>
+    <div class="media"><div class="visual">${photo(index,false,true)}</div>
     ${hasViews?`<div class="tabs"><button aria-pressed="true">实车</button><button data-turn aria-pressed="false">360°</button>${index===6765?'<button aria-pressed="false">细节</button>':''}</div>
     <div class="turnbar" hidden><input type="range" min="0" step="1" aria-label="切换角度"></div>`:''}
     <p class="muted"></p></div>
     <div class="identity"><small>${types[cat]}　/　${year}</small><h2>${escapeText(name)}</h2></div>
     <section class="info" id="specs">正在读取档案…</section>${serial(index)}</div></div>`
-  dialog.showModal()
+  if(!dialog.open)dialog.showModal()
+  else dialog.querySelector('.close').focus({preventScroll:true})
   dialog.scrollTop=0
-  dialog.querySelector('.close').onclick=()=>dialog.close()
+  dialog.querySelector('.close').onclick=()=>history.back()
   const visual=dialog.querySelector('.visual')
   const hint=dialog.querySelector('.media p')
   if(hasViews)setupViews(index,visual,hint)
   visual.onclick=event=>{
     if(event.target.tagName!=='IMG') return
-    const large=document.createElement('button')
-    large.className='zoom'
-    large.innerHTML=photo(index,false)
-    large.onclick=()=>large.remove()
-    dialog.append(large)
-    large.focus()
+    history.pushState({bike:index,zoom:true},'')
+    showZoom(index)
   }
   const body=dialog.querySelector('#specs')
   try{
@@ -226,8 +270,19 @@ async function openBike(index){
     if(current!==index)return
     body.innerHTML=describe(index,spec)
   }catch{
-    body.textContent='参数读取失败，请重新打开车卡。'
+    body.innerHTML='<button>参数加载失败，点此重试</button>'
+    body.querySelector('button').onclick=()=>openBike(index)
   }
 }
-dialog.onclose=()=>{if(!dialog.open){current=null;dialog.replaceChildren()}}
-dialog.onclick=event=>{if(event.target===dialog)dialog.close()}
+dialog.onclose=()=>{
+  if(dialog.open)return
+  current=null
+  dialog.replaceChildren()
+  if(location.hash==='#garage')render(false)
+}
+dialog.oncancel=event=>{event.preventDefault();history.back()}
+dialog.onclick=event=>{if(event.target===dialog)history.back()}
+if(history.state?.bike!==undefined){
+  openBike(history.state.bike)
+  if(history.state.zoom)showZoom(history.state.bike)
+}

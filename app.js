@@ -1,4 +1,5 @@
 const main = document.querySelector('main')
+extraCovers.forEach(index=>thumbnails.add(index))
 const dialog = document.querySelector('dialog')
 const search = document.querySelector('input')
 const types = ['公路车','山地车','砾石车','城市通勤','电助力车','折叠车','BMX / 技巧','儿童车','货运车','旅行车','其他车型']
@@ -8,10 +9,19 @@ const spinBikes = new Set([6765,60880])
 aliases.SCOTT='斯科特'
 const local = new Set([...picks.flat(),12077,12667,12668,12675,133,13648,13672,14013,1490,2315,26561,27651,33413,37630,38713,38727,38750,40430,44304,44315,48901,5197,60758,60928,63223,66168,6830,737,753,7858,882,8993])
 const featured = [...new Set([6765,60880,27658,60995,5234,67097,8708,40671,66975,12638,27675,67030,...local])]
-const indexes = bikes.map((row,index)=>index)
+const indexes = typeof bikes==='undefined'?[]:bikes.map((row,index)=>index)
 const escapeText = value => String(value??'').replace(/[&<>"']/g,letter=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[letter]))
 const normalize = text => text.normalize('NFD').toLowerCase().replace(/[\s\p{M}._/-]/gu,'')
-const keys = bikes.map(([cat,brand,series,name,year,,photo,sport,kind,last])=>normalize([brand,aliases[brand]||'',name,series,types[cat],year,last,sport,kind].join(' ')))
+let keys
+function searchTerms(text){
+  const terms=text.trim().split(/\s+/).map(normalize).filter(Boolean)
+  const names=Object.entries(aliases).flatMap(([brand,alias])=>[brand,...alias.split(' ')]).map(normalize).sort((left,right)=>right.length-left.length)
+  return terms.flatMap(term=>{
+    const brand=names.find(name=>term.length>name.length&&(term.startsWith(name)||term.endsWith(name)))
+    if(!brand)return [term]
+    return [brand,term.startsWith(brand)?term.slice(brand.length):term.slice(0,-brand.length)]
+  })
+}
 const arrow = '<svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>'
 const heart = '<svg viewBox="0 0 24 24"><path d="M12 21 3.8 13C-2 6 6 0 12 6.7 18 0 26 6 20.2 13Z"/></svg>'
 const garage = new Set()
@@ -31,7 +41,7 @@ function save(index){
   try { localStorage.veloGarage=JSON.stringify([...garage]) }
   catch { toast('浏览器未允许存储，仅本次有效') }
   document.querySelectorAll(`[data-save="${index}"]`).forEach(button=>button.outerHTML=saveButton(index))
-  if(location.hash==='#garage') render(false)
+  if(location.hash==='#garage'&&!dialog.open)render(false)
 }
 function saveButton(index){
   const active=garage.has(bikes[index][5])
@@ -41,11 +51,22 @@ function saveButton(index){
 function photo(index,lazy=true,preview=false){
   const row=bikes[index]
   if(!row[6]) return '<span class="muted">暂无实车图</span>'
-  const url=local.has(index)?`photos/${index}.webp`:preview&&thumbnails.has(index)?`covers/${index}.webp`:`https://bikebook.bikeindex.org/${row[6]}`
-  return `<img ${lazy?'loading="lazy"':''} alt="${escapeText(row[1]+' '+row[3])}" src="${escapeText(url)}">`
+  const original=`https://bikebook.bikeindex.org/${row[6]}`
+  const thumb=thumbnails.has(index)?`covers/${index}.webp`:''
+  const url=local.has(index)?`photos/${index}.webp`:preview&&thumb?thumb:original
+  const fallback=url===original?thumb:original
+  return `<img class="loading" ${lazy?'loading="lazy"':''} decoding="async" data-photo="${index}" data-fallback="${escapeText(fallback)}" alt="${escapeText(row[1]+' '+row[3])}" src="${escapeText(url)}">`
 }
+document.addEventListener('load',event=>{
+  if(event.target.tagName==='IMG')event.target.classList.remove('loading')
+},true)
 document.addEventListener('error',event=>{
   if(event.target.tagName==='IMG'){
+    if(event.target.dataset.fallback){
+      event.target.src=event.target.dataset.fallback
+      delete event.target.dataset.fallback
+      return
+    }
     const fallback=event.target.closest('[data-alternate]')
     if(fallback){
       const [next,...remaining]=fallback.dataset.alternate.split(',').filter(Boolean)
@@ -57,7 +78,12 @@ document.addEventListener('error',event=>{
     }
     const message=document.createElement('span')
     message.className='muted'
-    message.textContent=event.target.classList.contains('badge')?event.target.alt:'实车图加载失败'
+    const retry=event.target.closest('.visual')
+    message.textContent=event.target.classList.contains('badge')?event.target.alt:retry?'实车图加载失败，点此重试':'实车图加载失败'
+    if(retry){
+      const index=Number(event.target.dataset.photo)
+      message.onclick=()=>retry.innerHTML=photo(index,false,true)
+    }
     event.target.replaceWith(message)
   }
 },true)
@@ -93,17 +119,36 @@ function popular(ids){
 const cardTone=index=>({6765:0,60880:1,27658:2,60995:3,5234:4,67097:5})[index]??index%6
 const serial=index=>`<span class="serial">№ ${String(index+1).padStart(5,'0')}</span>`
 let observer
+let activeBikes=[]
+let route=''
+const positions=new Map()
+history.scrollRestoration='manual'
+function remember(){
+  if(!route)return
+  positions.set(route,{
+    top:window.scrollY,
+    count:main.querySelector('.cards,.directory')?.childElementCount||0,
+    series:main.querySelector('#filter')?.value,
+    brand:main.querySelector('[aria-label="品牌"]')?.value,
+    year:main.querySelector('[aria-label="年份"]')?.value,
+    withImage:main.querySelector('.filters input')?.checked
+  })
+}
+let restoreCount=0
+let appendCards
 function continuous(grid,items,markup){
   observer?.disconnect()
   grid.replaceChildren()
   grid.hidden=!items.length
   let offset=0
   function append(){
-    const block=items.slice(offset,offset+36)
+    const block=items.slice(offset,offset+Math.max(36,restoreCount))
+    restoreCount=0
     grid.insertAdjacentHTML('beforeend',block.map(markup).join(''))
     offset+=block.length
     if(offset<items.length)observer.observe(grid.lastElementChild)
   }
+  appendCards=append
   observer=new IntersectionObserver(entries=>{
     if(entries.some(entry=>entry.isIntersecting&&entry.target===grid.lastElementChild)&&grid.isConnected){
       observer.disconnect()
@@ -113,6 +158,7 @@ function continuous(grid,items,markup){
   append()
 }
 function cards(results){
+  activeBikes=results
   continuous(main.querySelector('.cards'),results,index=>{
     const [cat,brand,series,name,year,id,image,sport,kind,last]=bikes[index]
     const years=last&&last!==year?`${year}–${last}`:year
@@ -140,9 +186,12 @@ function list(ids,{title='',back='',byType=false,filterable=false}={}){
     ${filterable?`<div class="filters">${brandFilter}<select aria-label="年份"><option value="">全部年份</option>${[...years].sort((first,second)=>second-first).map(year=>`<option>${year}</option>`).join('')}</select><label><input type="checkbox"> 仅看有图</label></div>`:''}
     <div class="cards"></div><div class="empty" ${ids.length?'hidden':''}>${empty}</div>
     </section>`
-  cards(ids)
-  if(!filterable)return
+  if(!filterable)return cards(ids)
   const filters=main.querySelector('.filters')
+  const state=positions.get(route)
+  if(state?.brand&&byType)filters.querySelector('[aria-label="品牌"]').value=state.brand
+  if(state?.year)filters.querySelector('[aria-label="年份"]').value=state.year
+  filters.querySelector('input').checked=!!state?.withImage
   filters.onchange=()=>{
     const year=Number(document.querySelector('[aria-label="年份"]').value)
     const brand=document.querySelector('.filters [aria-label="品牌"]')?.value
@@ -154,6 +203,7 @@ function list(ids,{title='',back='',byType=false,filterable=false}={}){
     document.querySelector('.empty').hidden=!!results.length
     cards(results)
   }
+  filters.onchange()
 }
 function directory(ids,cat,brand){
   const groups=new Map()
@@ -184,17 +234,26 @@ function directory(ids,cat,brand){
       return `<a href="#${link}${encodeURIComponent(name)}"><span class="cover" data-alternate="${alternate.join(',')}">${picture}</span>${brand||badges[name]?`<strong>${escapeText(label)}</strong>`:''}</a>`
     })
   }
-  if(input)input.oninput=showEntries
+  if(input){
+    input.value=positions.get(route)?.series||''
+    input.oninput=showEntries
+  }
   showEntries()
 }
 function render(reset=true){
+  remember()
+  route=location.hash||'#home'
+  const state=positions.get(route)
+  restoreCount=state?.count||0
+  renderRoute(reset)
+  restoreCount=0
+  window.scrollTo(0,state?.top||0)
+}
+function renderRoute(reset){
   observer?.disconnect()
   clearTimeout(searchTimer)
   const [page='home',cat='all',brand,series]=(location.hash.slice(1)||'home').split('/').map(decodeURIComponent)
-  if(reset){
-    dialog.close()
-    window.scrollTo(0,0)
-  }
+  if(reset)dialog.close()
   const byType=page==='all'||(page==='home'&&cat!=='all')
   const tab=byType?'types':['series','models','search'].includes(page)?'brands':page
   document.querySelectorAll('nav a').forEach(link=>link.classList.toggle('active',link.hash==='#'+tab))
@@ -215,8 +274,9 @@ function render(reset=true){
       return
     }
     search.value=cat
-    const query=cat.split(/\s+/).map(normalize)
-    const matches=indexes.filter(index=>query.every(term=>keys[index].includes(term)))
+    const query=searchTerms(cat)
+    keys??=bikes.map(([cat,brand,series,name,year,,photo,sport,kind,last])=>normalize([brand,aliases[brand]||'',name,series,types[cat],year,last,sport,kind].join(' ')))
+    const matches=query.length?indexes.filter(index=>query.every(term=>keys[index].includes(term))):[]
     list(sortBikes(matches),{filterable:true})
     const brands=[...new Set(matches.map(index=>bikes[index][1]))].filter(name=>query.every(term=>normalize(name+' '+(aliases[name]||'')).includes(term)))
     if(brands.length){
@@ -239,9 +299,21 @@ function sortBikes(ids){
   return ids.sort((left,right)=>Number(!!bikes[right][6])-Number(!!bikes[left][6])||bikes[right][4]-bikes[left][4]||Number(local.has(right))-Number(local.has(left)))
 }
 document.addEventListener('click',event=>{
+  const link=event.target.closest('a[href^="#"]')
+  if(link&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){
+    event.preventDefault()
+    if(link.hash===route){window.scrollTo(0,0);return}
+    history.pushState(null,'',link.hash)
+    render()
+    return
+  }
   const button=event.target.closest('button')
   if(!button)return
-  if(button.hasAttribute('data-bike')) openBike(Number(button.dataset.bike))
+  if(button.hasAttribute('data-bike')){
+    const index=Number(button.dataset.bike)
+    history.pushState({bike:index},'')
+    openBike(index)
+  }
   if(button.hasAttribute('data-save')) save(Number(button.dataset.save))
 })
 let searchTimer
@@ -274,5 +346,12 @@ document.addEventListener('keydown',event=>{
     else search.focus()
   }
 })
-window.addEventListener('hashchange',()=>render())
-render()
+window.addEventListener('popstate',event=>{
+  if((location.hash||'#home')!==route)render()
+  if(event.state?.bike!==undefined){
+    if(dialog.open&&current===event.state.bike)dialog.querySelector('.zoom')?.remove()
+    else openBike(event.state.bike)
+    if(event.state.zoom)showZoom(event.state.bike)
+  }else if(dialog.open)dialog.close()
+})
+if(indexes.length)render()

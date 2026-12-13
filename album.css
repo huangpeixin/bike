@@ -32,6 +32,12 @@ article .save:not(.wide){background:transparent}
 .cardhead{background:var(--wash)}
 .cardhead .mark{mix-blend-mode:multiply}
 .cardhead button:is(.save,.close){background:transparent}
+.cardbody{touch-action:pan-y pinch-zoom}
+.visual img{-webkit-user-drag:none;user-select:none}
+.image,.cover,.visual{position:relative}
+:is(.image,.cover,.visual,.zoom):has(img.loading)::after{content:"加载中…";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#57616f;font-size:12px;animation:waitForPhoto .45s step-end}
+@keyframes waitForPhoto{from{opacity:0}to{opacity:1}}
+article:has(.save[aria-pressed=true]){box-shadow:0 0 0 2px var(--foil)}
 .cardfoot{border:0}
 .info dl{margin-top:10px}
 .tabs button{min-width:55px;min-height:38px}

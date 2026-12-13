@@ -143,6 +143,9 @@
   "synthetic": [
     "bmc.png",
     "bmc-side.png",
-    "tarmac.png"
+    "tarmac.png",
+    "bmc.webp",
+    "bmc-side.webp",
+    "tarmac.webp"
   ]
 }
