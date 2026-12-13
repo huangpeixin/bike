@@ -4,13 +4,9 @@ const dialog = document.querySelector('dialog')
 const search = document.querySelector('input')
 const types = ['公路车','山地车','砾石车','城市通勤','电助力车','折叠车','BMX / 技巧','儿童车','货运车','旅行车','其他车型']
 const aliases = {'Trek':'崔克','Giant':'捷安特','Specialized':'闪电','Merida Bikes':'美利达','Brompton Bicycle':'小布 布朗普顿','Cannondale':'佳能戴尔','Bianchi':'比安奇','Pinarello':'皮纳瑞罗','Scott':'斯科特','Canyon bicycles':'峡谷','Colnago':'梅花','Cervélo':'西法利奥','Liv':'丽以芙','Dahon':'大行','Santa Cruz':'圣克鲁兹','Fuji':'富士','Orbea':'奥贝亚','Cube':'立方体'}
-const spinBikes = new Set([6765,60880])
 aliases.SCOTT='斯科特'
 let records=firstCards
 let regional={}
-const local = new Set([...picks.flat(),12077,12667,12668,12675,133,13648,13672,14013,1490,2315,26561,27651,33413,37630,38713,38727,38750,40430,44304,44315,48901,5197,60758,60928,63223,66168,6830,737,753,7858,882,8993])
-const featured = [...new Set([6765,60880,27658,60995,5234,67097,8708,40671,66975,12638,27675,67030,...local])]
-const escapeText = value => String(value??'').replace(/[&<>"']/g,letter=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[letter]))
 const normalize = text => text.normalize('NFD').toLowerCase().replace(/[\s\p{M}._/-]/gu,'')
 let keys
 function searchTerms(text){
@@ -22,7 +18,6 @@ function searchTerms(text){
     return [brand,term.startsWith(brand)?term.slice(brand.length):term.slice(0,-brand.length)]
   })
 }
-const heart = '<svg viewBox="0 0 24 24"><path d="M12 21 3.8 13C-2 6 6 0 12 6.7 18 0 26 6 20.2 13Z"/></svg>'
 const garage = new Set()
 try { JSON.parse(localStorage.veloGarage||'[]').forEach(id=>garage.add(id)) } catch {}
 let toastTimer
@@ -41,11 +36,6 @@ function save(index){
   catch { toast('浏览器未允许存储，仅本次有效') }
   document.querySelectorAll(`[data-save="${index}"]`).forEach(button=>button.outerHTML=saveButton(index))
   if(filters.saved&&!dialog.open)render(false)
-}
-function saveButton(index){
-  const active=garage.has(records[index][5])
-  const label=active?'从车库移除':'加入车库'
-  return `<button class="save" data-save="${index}" aria-label="${label}" title="${label}" aria-pressed="${active}">${heart}</button>`
 }
 const imageQueue=new Set()
 const loadingImages=new Set()
@@ -81,7 +71,7 @@ function resetImages(){
 function photo(index,lazy=true,preview=false){
   const row=records[index]
   if(!row[6]) return '<span class="muted">暂无实车图</span>'
-  if(preview&&lazy&&firstImages[index])return `<img data-photo="${index}" src="${firstImages[index]}" data-fallback="photos/${index}.webp">`
+  if(preview&&lazy&&firstImages[index])return firstPhoto(index,firstImages[index])
   const original=/^(china\/|https:\/\/)/.test(row[6])?row[6]:`https://bikebook.bikeindex.org/${row[6]}`
   const thumb=thumbnails.has(index)?`covers/${index}.webp`:''
   const url=local.has(index)?`photos/${index}.webp`:preview&&thumb?thumb:original
@@ -124,10 +114,6 @@ document.addEventListener('error',event=>{
     if(loadingImages.delete(event.target))drainImages()
   }
 },true)
-function badge(brand){
-  const file=badges[brand]
-  return file?`<img class="badge" loading="lazy" fetchpriority="low" src="badges/${file}" alt="${escapeText(brand)}">`:`<b>${escapeText(brand)}</b>`
-}
 function popular(ids){
   const priority=new Map(featured.map((index,rank)=>[index,featured.length-rank]))
   const families=new Map()
@@ -150,7 +136,6 @@ function popular(ids){
   }
   return ids.sort((left,right)=>Number(!!records[right][6])-Number(!!records[left][6])||scores.get(right)-scores.get(left))
 }
-const cardTone=index=>({6765:0,60880:1,27658:2,60995:3,5234:4,67097:5})[index]??index%6
 const serial=index=>`<span class="serial">№ ${String(index+1).padStart(5,'0')}</span>`
 let observer
 let activeBikes=[]
@@ -168,10 +153,13 @@ let restoreCount=0
 let appendCards
 function continuous(grid,items,markup){
   observer?.disconnect()
-  grid.replaceChildren()
+  const existing=grid.hasAttribute('data-first')?grid.childElementCount:0
+  grid.removeAttribute('data-first')
+  if(!existing)grid.replaceChildren()
+  else for(const button of grid.querySelectorAll('[data-save]'))button.outerHTML=saveButton(Number(button.dataset.save))
   resetImages()
   grid.hidden=!items.length
-  let offset=0
+  let offset=existing
   function append(){
     const block=items.slice(offset,offset+Math.max(36,restoreCount))
     restoreCount=0
@@ -194,17 +182,7 @@ function continuous(grid,items,markup){
 }
 function cards(results){
   activeBikes=results
-  continuous(main.querySelector('.cards'),results,index=>{
-    const [cat,brand,series,name,year,id,image,sport,kind,last]=records[index]
-    const years=last&&last!==year?`${year}–${last}`:year||'年款待核'
-    const short=name.replace(' - ',' ').replace('Shimano Dura-Ace','Dura-Ace')
-    const tint=cardTone(index)
-    return `<article class="tone${tint}"><button class="card" data-bike="${index}" aria-label="${escapeText(brand+' '+name+' '+years)}">
-      <span class="mark">${badge(brand)}</span>
-      <span class="image">${photo(index,true,true)}</span>
-      <span class="caption"><small>${years}${spinBikes.has(index)?'<em>360°</em>':''}</small><strong>${escapeText(short)}</strong></span>
-      </button>${saveButton(index)}</article>`
-  })
+  continuous(main.querySelector('.cards'),results,index=>cardMarkup(index,photo(index,true,true)))
 }
 function directory(ids,brand){
   const groups=new Map()
@@ -338,13 +316,14 @@ function renderRoute(reset){
     if(reset)search.value=''
   }else if(search.value.trim()!==query)search.value=query
   filterDirectory=null
-  main.innerHTML=''
+  const initial=route==='#home'&&main.querySelector('[data-first]')
+  if(!initial)main.innerHTML=''
   resetImages()
   if(!ranked){
     yearSelect.innerHTML='<option value="">年份</option>'+allYears.map(date=>`<option>${date}</option>`).join('')
     yearSelect.value=year||''
     if(route==='#home'){
-      main.innerHTML='<section class="wrap"><div class="cards"></div></section>'
+      if(!initial)main.innerHTML='<section class="wrap"><div class="cards"></div></section>'
       cards(featured.filter(index=>firstCards[index]))
     }else{
       activeBikes=[]

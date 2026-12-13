@@ -1,0 +1,28 @@
+const spinBikes=new Set([6765,60880])
+const local = new Set([...picks.flat(),12077,12667,12668,12675,133,13648,13672,14013,1490,2315,26561,27651,33413,37630,38713,38727,38750,40430,44304,44315,48901,5197,60758,60928,63223,66168,6830,737,753,7858,882,8993])
+const featured = [...new Set([6765,60880,27658,60995,5234,67097,8708,40671,66975,12638,27675,67030,...local])]
+const escapeText=value=>String(value??'').replace(/[&<>"']/g,letter=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[letter]))
+const heart='<svg viewBox="0 0 24 24"><path d="M12 21 3.8 13C-2 6 6 0 12 6.7 18 0 26 6 20.2 13Z"/></svg>'
+const cardTone=index=>({6765:0,60880:1,27658:2,60995:3,5234:4,67097:5})[index]??index%6
+function badge(brand){
+  const file=badges[brand]
+  return file?`<img class="badge" loading="lazy" fetchpriority="low" src="badges/${file}" alt="${escapeText(brand)}">`:`<b>${escapeText(brand)}</b>`
+}
+function saveButton(index){
+  const active=garage.has(records[index][5])
+  const label=active?'从车库移除':'加入车库'
+  return `<button class="save" data-save="${index}" aria-label="${label}" title="${label}" aria-pressed="${active}">${heart}</button>`
+}
+function firstPhoto(index,src){
+  return `<img data-photo="${index}" src="${src}" data-fallback="photos/${index}.webp">`
+}
+function cardMarkup(index,picture){
+  const [cat,brand,series,name,year,id,image,sport,kind,last]=records[index]
+  const years=last&&last!==year?`${year}–${last}`:year||'年款待核'
+  const short=name.replace(' - ',' ').replace('Shimano Dura-Ace','Dura-Ace')
+  return `<article class="tone${cardTone(index)}"><button class="card" data-bike="${index}" aria-label="${escapeText(brand+' '+name+' '+years)}">
+    <span class="mark">${badge(brand)}</span>
+    <span class="image">${picture}</span>
+    <span class="caption"><small>${years}${spinBikes.has(index)?'<em>360°</em>':''}</small><strong>${escapeText(short)}</strong></span>
+    </button>${saveButton(index)}</article>`
+}

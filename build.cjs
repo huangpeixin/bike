@@ -8,16 +8,15 @@ const join=files=>files.map(read).join('\n')
 const compact=(files,loader)=>transformSync(join(files),{loader,minify:true,charset:'utf8',target:'es2022'}).code
 
 async function build(){
-  const app=read('app.js')
-  const featured=app.match(/^const featured = .+$/m)[0]
-  const local=app.match(/^const local = .+$/m)[0]
-  const data=join(['picks.js','catalog.js','china.js'])
-  const [rows,ids]=vm.runInNewContext(`${data}\n${local}\n${featured}\n;[bikes,featured.slice(0,36)]`)
+  const data=join(['picks.js','assets.js','catalog.js','china.js','card.js'])
+  const [rows,ids,render]=vm.runInNewContext(`${data}
+    const records=bikes,garage=new Set()
+    ;[bikes,featured.slice(0,36),(index,src)=>cardMarkup(index,firstPhoto(index,src))]`)
   const firstCards=Object.fromEntries(ids.map(index=>[index,rows[index]]))
-  const firstImages={}
+  const articles=[]
   for(const index of ids.slice(0,4)){
-    const bytes=await sharp(`photos/${index}.webp`).resize({width:380,withoutEnlargement:true}).webp({quality:78}).toBuffer()
-    firstImages[index]='data:image/webp;base64,'+bytes.toString('base64')
+    const bytes=await sharp(`photos/${index}.webp`).resize({width:360,withoutEnlargement:true}).avif({quality:50}).toBuffer()
+    articles.push(render(index,'data:image/avif;base64,'+bytes.toString('base64')))
   }
   const years=new Set()
   for(const row of rows){
@@ -25,9 +24,9 @@ async function build(){
   }
   const values={
     styles:compact(['style.css','album.css'],'css'),
-    scripts:compact(['picks.js','assets.js','app.js','detail.js'],'js'),
+    scripts:compact(['picks.js','assets.js','card.js','app.js','detail.js'],'js'),
     firstCards:JSON.stringify(firstCards).replace(/</g,'\\u003c'),
-    firstImages:JSON.stringify(firstImages),
+    articles:articles.join(''),
     allYears:JSON.stringify([...years].sort((left,right)=>right-left))
   }
   const html=read('shell.html').replace(/\{\{(\w+)\}\}/g,(_,key)=>values[key])

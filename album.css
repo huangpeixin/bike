@@ -1,5 +1,6 @@
 body{--paper:#f5f6f8;--foil:#efcd91;--cloth:#1c2939;background:var(--cloth)}
 main{padding-top:0}
+.filtered [data-first]{display:none}
 header{position:sticky;top:0;background:var(--cloth);color:var(--paper);z-index:4;transition:transform .18s}
 header.away:not(:has(:focus-visible)){transform:translateY(-101%)}
 header .wrap{gap:0;padding:4px 0 10px}

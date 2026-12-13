@@ -6,6 +6,7 @@
   <title>Bike · 自行车图册</title>
   <link rel="license" href="README.md">
   <style>{{styles}}</style>
+  <script>if(location.hash&&location.hash!=='#home')document.documentElement.className='filtered'</script>
 </head>
 <body>
   <header><div class="wrap">
@@ -22,12 +23,12 @@
       <label><input type="checkbox"> 仅看有图</label>
     </div>
   </div></header>
-  <main><section class="wrap cards skeleton" aria-busy="true"></section></main>
+  <main><section class="wrap"><div class="cards" data-first>{{articles}}</div></section></main>
   <dialog></dialog>
   <output hidden></output>
   <script>
     const firstCards={{firstCards}}
-    const firstImages={{firstImages}}
+    const firstImages=Object.fromEntries([...document.querySelectorAll('[data-first] [data-photo]')].map(image=>[image.dataset.photo,image.src]))
     const allYears={{allYears}}
     {{scripts}}
   </script>
