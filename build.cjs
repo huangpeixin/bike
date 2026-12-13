@@ -57,15 +57,32 @@ function buildAttributes(rows,domestic){
   fs.writeFileSync('groups.js',`groupNames=${JSON.stringify(groups)}\ngroupCodes=atob('${codes.toString('base64')}')\n`)
   return attributes
 }
+function popularityIndex(rows,keyFor){
+  const families=new Map(rows.map((row,index)=>[keyFor(row),index]))
+  const scored=[]
+  for(const line of read('popularity.tsv').trimEnd().split(/\r?\n/).slice(1)){
+    const [brand,series,,,,,score]=line.split('\t')
+    const key=brand+'\0'+series
+    if(!families.has(key))throw Error(`未知或重复的系列 ${brand} ${series}`)
+    if(score){
+      if(!(Number(score)>0&&Number(score)<=100))throw Error(`无效热度 ${brand} ${series}`)
+      scored.push([families.get(key),Number(score)])
+    }
+    families.delete(key)
+  }
+  if(families.size)throw Error(`热度表缺少 ${families.size} 个系列`)
+  return scored.sort((left,right)=>right[1]-left[1]).map(([index])=>index)
+}
 async function build(){
   buildSync({absWorkingDir:__dirname,entryPoints:['viewer.js'],outfile:'viewer.bundle.js',bundle:true,minify:true,target:'es2022',nodePaths:require.resolve.paths('three')})
   const data=join(['picks.js','assets.js','catalog.js','china.js','archive.js','card.js'])
-  const [rows,firstSeries,heart,render,coverPath,thumbnailSource,domestic]=vm.runInNewContext(`${data}
+  const [rows,firstSeries,heart,render,coverPath,thumbnailSource,domestic,heatOrder]=vm.runInNewContext(`${data}
     const records=bikes,garage=new Set()
     extraCovers.forEach(index=>thumbnails.add(index))
     prepareCatalog(records,domesticSpecs)
+    const heatOrder=popularityIndex(records,familyKey)
     const groups=groupSeries(popular(bikes.keys())).slice(0,36)
-    ;[bikes,groups.map(items=>[items[0],items.length,seriesYear(items)]),heart,(index,src,count,year)=>seriesMarkup(index,firstPhoto(index,src),count,year),coverPath,thumbnailSource,domesticSpecs]`)
+    ;[bikes,groups.map(items=>[items[0],items.length,seriesYear(items)]),heart,(index,src,count,year)=>seriesMarkup(index,firstPhoto(index,src),count,year),coverPath,thumbnailSource,domesticSpecs,heatOrder]`,{popularityIndex})
   await buildThumbnails(rows,thumbnailSource)
   const ids=firstSeries.map(([index])=>index)
   const firstCards=Object.fromEntries(ids.map(index=>[index,rows[index]]))
@@ -82,6 +99,7 @@ async function build(){
     heart,
     extraSmall:JSON.stringify(fs.readdirSync('small').filter(name=>/^\d+\.webp$/.test(name)).map(name=>parseInt(name,10)).filter(index=>rows[index]&&!thumbnailSource(index,rows[index]))),
     firstSeries:JSON.stringify(firstSeries),
+    heatOrder:JSON.stringify(heatOrder),
     types:['全部','公路','山地','砾石','通勤','电助力','折叠','BMX','儿童','货运','旅行','其他'].map((name,index)=>`<button aria-pressed="${!index}" data-cat="${index?index-1:''}">${name}</button>`).join(''),
     styles:compact(['style.css','album.css'],'css'),
     attributes:buildAttributes(rows,domestic),

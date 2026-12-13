@@ -108,7 +108,7 @@ form,#filter:only-child{width:100%;max-width:none}
 #filter,form input{font-size:16px}
 #filter::placeholder,form input::placeholder{color:var(--sub)}
 .cards,.cats,.directory{gap:14px}
-article,.cats a,.directory a,article:has(.save[aria-pressed=true]){border-radius:0;box-shadow:none}
+article,.cats a,.directory a{border-radius:0;box-shadow:none}
 article{padding:0}
 .directory a:has(.cover b){background:white}
 .cards>article:only-child:has([data-series]){grid-column:1/-1;width:min(100%,520px);margin:clamp(16px,6dvh,64px) auto 0}
@@ -130,7 +130,6 @@ article{padding:0}
 .mark .badge[alt="Xds"]{width:58px;object-fit:cover;object-position:center}
 .card strong{margin:0;font-size:clamp(15px,4.1vw,20px);min-height:0;height:auto;line-height:1.16}
 .card strong,.identity h2{text-wrap:balance}
-article .save:not(.wide){top:1px;right:1px;background:#fffc;color:#748195;width:36px;height:36px}
 .cats a,.directory a{align-content:center;gap:4px;padding:12px 6px}
 .brands a{min-height:92px}
 .brands .cover{margin:0}
