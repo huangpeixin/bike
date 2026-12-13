@@ -48,6 +48,37 @@ function saveButton(index){
   const label=active?'从车库移除':'加入车库'
   return `<button class="save" data-save="${index}" aria-label="${label}" title="${label}" aria-pressed="${active}">${heart}</button>`
 }
+const imageQueue=new Set()
+const loadingImages=new Set()
+function drainImages(){
+  if(dialog.open)return
+  for(const image of imageQueue){
+    if(loadingImages.size>=6)break
+    imageQueue.delete(image)
+    if(!image.isConnected)continue
+    imageObserver.unobserve(image)
+    loadingImages.add(image)
+    image.src=image.dataset.src
+    delete image.dataset.src
+  }
+}
+const imageObserver=new IntersectionObserver(entries=>{
+  for(const {target,isIntersecting} of entries){
+    if(isIntersecting&&target.isConnected&&target.dataset.src)imageQueue.add(target)
+    else imageQueue.delete(target)
+  }
+  drainImages()
+},{rootMargin:'460px 0px'})
+function resetImages(){
+  imageObserver.disconnect()
+  imageQueue.clear()
+  for(const image of loadingImages){
+    if(!image.isConnected){
+      loadingImages.delete(image)
+      image.removeAttribute('src')
+    }
+  }
+}
 function photo(index,lazy=true,preview=false){
   const row=bikes[index]
   if(!row[6]) return '<span class="muted">暂无实车图</span>'
@@ -55,13 +86,15 @@ function photo(index,lazy=true,preview=false){
   const thumb=thumbnails.has(index)?`covers/${index}.webp`:''
   const url=local.has(index)?`photos/${index}.webp`:preview&&thumb?thumb:original
   const fallback=url===original?thumb:original
-  return `<img class="loading" ${lazy?'loading="lazy"':''} decoding="async" data-photo="${index}" data-fallback="${escapeText(fallback)}" alt="${escapeText(row[1]+' '+row[3])}" src="${escapeText(url)}">`
+  return `<img class="loading" decoding="async" data-photo="${index}" data-fallback="${escapeText(fallback)}" ${lazy?'data-src':'src'}="${escapeText(url)}">`
 }
 document.addEventListener('load',event=>{
   if(event.target.tagName==='IMG')event.target.classList.remove('loading')
+  if(loadingImages.delete(event.target))drainImages()
 },true)
 document.addEventListener('error',event=>{
   if(event.target.tagName==='IMG'){
+    if(!event.target.isConnected)return
     if(event.target.dataset.fallback){
       event.target.src=event.target.dataset.fallback
       delete event.target.dataset.fallback
@@ -72,7 +105,7 @@ document.addEventListener('error',event=>{
       const [next,...remaining]=fallback.dataset.alternate.split(',').filter(Boolean)
       fallback.dataset.alternate=remaining.join(',')
       if(next){
-        fallback.innerHTML=photo(Number(next),true,true)
+        fallback.innerHTML=photo(Number(next),false,true)
         return
       }
     }
@@ -85,11 +118,12 @@ document.addEventListener('error',event=>{
       message.onclick=()=>retry.innerHTML=photo(index,false,true)
     }
     event.target.replaceWith(message)
+    if(loadingImages.delete(event.target))drainImages()
   }
 },true)
 function badge(brand){
   const file=badges[brand]
-  return file?`<img class="badge" loading="lazy" src="badges/${file}" alt="${escapeText(brand)}">`:`<b>${escapeText(brand)}</b>`
+  return file?`<img class="badge" loading="lazy" fetchpriority="low" src="badges/${file}" alt="${escapeText(brand)}">`:`<b>${escapeText(brand)}</b>`
 }
 function categories(){
   return `<section class="wrap"><div class="cats">${covers.map((index,cat)=>`<a href="#all/${cat}">${photo(index,false)}<strong>${types[cat]}</strong></a>`).join('')}<a href="#all">全部车型 ${arrow}</a></div></section>`
@@ -139,12 +173,17 @@ let appendCards
 function continuous(grid,items,markup){
   observer?.disconnect()
   grid.replaceChildren()
+  resetImages()
   grid.hidden=!items.length
   let offset=0
   function append(){
     const block=items.slice(offset,offset+Math.max(36,restoreCount))
     restoreCount=0
     grid.insertAdjacentHTML('beforeend',block.map(markup).join(''))
+    for(let child=offset;child<offset+block.length;child++){
+      const image=grid.children[child].querySelector('img[data-src]')
+      if(image)imageObserver.observe(image)
+    }
     offset+=block.length
     if(offset<items.length)observer.observe(grid.lastElementChild)
   }
@@ -258,6 +297,7 @@ function renderRoute(reset){
   const tab=byType?'types':['series','models','search'].includes(page)?'brands':page
   document.querySelectorAll('nav a').forEach(link=>link.classList.toggle('active',link.hash==='#'+tab))
   main.innerHTML=''
+  resetImages()
   search.form.hidden=page!=='search'&&page!=='brands'
   if(page!=='search') search.value=''
   if(page==='home'&&!byType){

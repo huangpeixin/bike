@@ -34,6 +34,7 @@ article .save:not(.wide){background:transparent}
 .cardhead button:is(.save,.close){background:transparent}
 .cardbody{touch-action:pan-y pinch-zoom}
 .visual img{-webkit-user-drag:none;user-select:none}
+img[data-src]{visibility:hidden}
 .image,.cover,.visual{position:relative}
 :is(.image,.cover,.visual,.zoom):has(img.loading)::after{content:"加载中…";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#57616f;font-size:12px;animation:waitForPhoto .45s step-end}
 @keyframes waitForPhoto{from{opacity:0}to{opacity:1}}

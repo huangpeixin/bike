@@ -26,6 +26,7 @@ let current
 function scriptFile(src){
   return new Promise((resolve,reject)=>{
     const script=document.createElement('script')
+    script.fetchPriority='high'
     script.src=src
     script.onload=resolve
     script.onerror=reject
@@ -279,6 +280,7 @@ dialog.onclose=()=>{
   current=null
   dialog.replaceChildren()
   if(location.hash==='#garage')render(false)
+  drainImages()
 }
 dialog.oncancel=event=>{event.preventDefault();history.back()}
 dialog.onclick=event=>{if(event.target===dialog)history.back()}
