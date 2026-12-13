@@ -28,7 +28,7 @@ function buildAttributes(rows,domestic){
   const groups=['']
   const codes=Buffer.alloc(rows.length)
   const attributes=rows.map(([cat,,,,,id],index)=>{
-    const regional=id.startsWith('cn:')
+    const regional=/^(cn|archive):/.test(id)
     if(!regional&&index%250===0){
       const encoded=read(`data/${index/250}.js`).split('"')[1]
       specs=JSON.parse(gunzipSync(Buffer.from(encoded,'base64')))
@@ -41,7 +41,7 @@ function buildAttributes(rows,domestic){
       codes[index]=groups.indexOf(name)
     }
     const drive=spec?.propulsion||[]
-    const power=cat===4||drive.some(value=>['pedal-assist','throttle'].includes(value))?1:drive.length?2:0
+    const power=cat===4||drive.some(value=>['pedal-assist','throttle'].includes(value))?1:drive.length||id.startsWith('archive:')?2:0
     const frame=spec?.frame
     const description=regional?domestic[id]?.[2].find(([key])=>key==='车架')?.[1]:frame?.material_detail
     let material={aluminum:1,steel:2,titanium:3,composite:4,magnesium:6}[frame?.material]||0
@@ -59,12 +59,12 @@ function buildAttributes(rows,domestic){
 }
 async function build(){
   buildSync({absWorkingDir:__dirname,entryPoints:['viewer.js'],outfile:'viewer.bundle.js',bundle:true,minify:true,target:'es2022',nodePaths:require.resolve.paths('three')})
-  const data=join(['picks.js','assets.js','catalog.js','china.js','card.js'])
+  const data=join(['picks.js','assets.js','catalog.js','china.js','archive.js','card.js'])
   const [rows,firstSeries,heart,render,coverPath,thumbnailSource,domestic]=vm.runInNewContext(`${data}
     const records=bikes,garage=new Set()
     extraCovers.forEach(index=>thumbnails.add(index))
     prepareCatalog(records,domesticSpecs)
-    const groups=groupSeries(new Set([...featured,...bikes.keys()])).slice(0,36)
+    const groups=groupSeries(popular(bikes.keys())).slice(0,36)
     ;[bikes,groups.map(items=>[items[0],items.length,seriesYear(items)]),heart,(index,src,count,year)=>seriesMarkup(index,firstPhoto(index,src),count,year),coverPath,thumbnailSource,domesticSpecs]`)
   await buildThumbnails(rows,thumbnailSource)
   const ids=firstSeries.map(([index])=>index)

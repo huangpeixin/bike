@@ -102,7 +102,7 @@ function resetImages(){
 }
 function photoSource(index,preview){
   const row=records[index]
-  const original=/^(china\/|https:\/\/)/.test(row[6])?row[6]:`https://bikebook.bikeindex.org/${row[6]}`
+  const original=/^(china\/|archive\/|https:\/\/)/.test(row[6])?row[6]:`https://bikebook.bikeindex.org/${row[6]}`
   const full=local.has(index)?coverPath(index,row):original
   const small=extraSmall.has(index)||thumbnailSource(index,row)?`small/${index}.webp`:
     original.startsWith('https://bikebook.bikeindex.org/')?`https://wsrv.nl/?url=${encodeURIComponent(original.slice(8))}&w=360&h=270&fit=inside&output=webp&q=73`:
@@ -161,28 +161,6 @@ document.addEventListener('error',event=>{
     if(loadingImages.delete(event.target))drainImages()
   }
 },true)
-function popular(ids){
-  const families=new Map()
-  const scores=new Map()
-  for(const index of ids){
-    const [cat,brand,series,,year]=records[index]
-    const key=`${cat}/${brand}/${series}`
-    if(!families.has(key))families.set(key,{years:new Set(),count:0})
-    const family=families.get(key)
-    family.years.add(year)
-    family.count++
-    scores.set(index,family)
-  }
-  const seen=new Set()
-  for(const index of sortBikes(ids)){
-    const family=scores.get(index)
-    const score=family.years.size+Math.log2(family.count)
-    scores.set(index,featuredRank.has(index)?100+featuredRank.get(index):score+(seen.has(family)?0:40))
-    seen.add(family)
-  }
-  return ids.sort((left,right)=>Number(!!records[right][6])-Number(!!records[left][6])||scores.get(right)-scores.get(left))
-}
-const serial=index=>`<span class="serial">№ ${String(index+1).padStart(5,'0')}</span>`
 let observer
 let activeBikes=[]
 let route=''
@@ -538,7 +516,7 @@ function restoreBike(){
 }
 async function completeAlbum(){
   try{
-    await Promise.all([scriptFile('catalog.js',true),scriptFile('china.js?v=8',true),scriptFile('groups.js?v=1',true).catch(()=>{})])
+    await Promise.all([scriptFile('catalog.js',true),scriptFile('china.js?v=8',true),scriptFile('archive.js?v=1',true),scriptFile('groups.js?v=2',true).catch(()=>{})])
     records=bikes
     regional=domesticSpecs
     Object.assign(aliases,domesticAliases)

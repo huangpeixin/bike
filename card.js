@@ -1,21 +1,53 @@
 const spinBikes=new Set([6765,60880])
-function catalogSeries(brand,series){
+function catalogSeries(brand,series,name=''){
+  if(brand==='Specialized'&&['Bikes','Fahrräder','S-WORKS'].includes(series)){
+    const model=name.replace(/^S-Works\s+/i,'').toLowerCase()
+    return ['Tarmac','Stumpjumper','Allez','Epic','Rockhopper','Roubaix','Diverge'].find(value=>model.startsWith(value.toLowerCase()+' '))||series
+  }
+  if(brand==='Cannondale'&&series==='SuperSix'&&/^SuperSix EVO\b(?! Neo)/i.test(name))return 'SuperSix EVO'
   if(brand!=='Xds')return series
   if(series==='AD300')return 'AD'
   return series.replace(/^(X-LAB (?:AD|RS))[89]$/,'$1')
 }
 function prepareCatalog(rows,domestic){
   for(const row of rows){
-    row[2]=catalogSeries(row[1],row[2])
+    row[2]=catalogSeries(row[1],row[2],row[3])
     if(!row[6]&&domestic[row[5]]?.[3])row[6]=domestic[row[5]][3]
   }
+}
+const coreSeries=[
+  'Giant/TCR','Specialized/Tarmac','Merida Bikes/REACTO','Trek/Madone',
+  'Giant/Propel','Xds/AD','Merida Bikes/SCULTURA','Giant/XTC',
+  'Brompton Bicycle/C Line','Pinarello/Dogma F','Specialized/Stumpjumper','Canyon bicycles/Aeroad',
+  'Cannondale/SuperSix EVO','Cervélo/S5','Trek/Domane','Giant/Defy',
+  'Specialized/Roubaix','Pardus/ROBIN','Bianchi/Oltre','Specialized/Epic',
+  'Trek/Marlin','Giant/Escape','Xds/传奇','Liv/Langma',
+  'Canyon bicycles/Ultimate','Specialized/Allez','Giant/Contend','Merida Bikes/BIG.NINE',
+  'Giant/Revolt','Trek/Checkpoint','Specialized/Diverge','Dahon/Mu',
+  'SCOTT/Foil','Colnago/C68','Giant/Talon','Specialized/Rockhopper',
+  'Canyon bicycles/Endurace','SCOTT/Addict','Bianchi/Impulso','Merida Bikes/SILEX',
+  'Trek/Fuel','Giant/Trance','Brompton Bicycle/P Line','Xds/X-LAB AD',
+  'Pardus/SPARK','Canyon bicycles/Grail','Merida Bikes/CROSSWAY','Cervélo/R5'
+]
+function popular(ids){
+  const priority=new Map(coreSeries.map((key,position)=>[key,coreSeries.length-position]))
+  const families=groupSeries(ids).map(items=>{
+    const [,brand,series]=records[items[0]]
+    const years=new Set()
+    for(const index of items){
+      for(let year=records[index][4];year&&year<=lastYear(index);year++)years.add(year)
+    }
+    return {items,rank:priority.get(`${brand}/${series}`)||0,photo:!!records[items[0]][6],coverage:years.size+Math.log2(items.length)}
+  })
+  families.sort((left,right)=>right.rank-left.rank||right.photo-left.photo||right.coverage-left.coverage)
+  return families.flatMap(family=>family.items)
 }
 const local = new Set([...picks.flat(),12077,12667,12668,12675,133,13648,13672,14013,1490,2315,26561,27651,33413,37630,38713,38727,38750,40430,44304,44315,48901,5197,60758,60928,60996,63223,66168,6830,737,753,7858,882,8993])
 const featured = [...new Set([6765,60880,27658,73704,60995,5234,67097,73699,8708,40671,73720,66975,12638,27675,67030,73663,73692,73718,...local])]
 const featuredBrands=['Giant','Xds','Specialized','Trek','Merida Bikes','Pardus','UCC','Camp','Winspace','Trinx','Missile']
 const coverPath=(index,row)=>local.has(index)?`photos/${index}.webp`:row[6]
 function thumbnailSource(index,row){
-  if(local.has(index)||row[6]?.startsWith('china/'))return coverPath(index,row)
+  if(local.has(index)||/^(china|archive)\//.test(row[6]))return coverPath(index,row)
   return thumbnails.has(index)?`covers/${index}.webp`:''
 }
 const escapeText=value=>String(value??'').replace(/[&<>"']/g,letter=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[letter]))

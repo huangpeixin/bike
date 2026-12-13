@@ -292,7 +292,7 @@ async function showComparison(pair){
       panel.innerHTML=describe(index,await getSpecs(index))
       const fields=new Map()
       for(const term of panel.querySelectorAll('dt')){
-        const key=term.textContent==='车型'&&records[index][5].startsWith('cn:')?'用途':term.textContent
+        const key=term.textContent==='车型'&&/^(cn|archive):/.test(records[index][5])?'用途':term.textContent
         if(['系列','年份','年款'].includes(key))continue
         const value=term.nextElementSibling.textContent
         fields.set(key,unique([fields.get(key),value]))

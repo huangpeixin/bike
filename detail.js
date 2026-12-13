@@ -28,7 +28,7 @@ function loadSpecs(encoded){
   chunks.set(key,new Response(stream).json())
 }
 async function getSpecs(index,priority){
-  if(records[index][5].startsWith('cn:'))return null
+  if(/^(cn|archive):/.test(records[index][5]))return null
   const key=Math.floor(index/250)
   if(!chunks.has(key)){
     if(!requests.has(key))requests.set(key,scriptFile(`data/${key}.js`,false,priority).finally(()=>requests.delete(key)))
@@ -73,7 +73,7 @@ function describe(index,spec){
   const [cat,brand,series,name,year,id,image,sport,kind,last,official]=records[index]
   const domestic=regional[id]
   const facts=domestic?.[2].filter(([label])=>label!=='资料说明').map(([label,value])=>field(label,value)).join('')
-  if(!spec)return `<dl>${field('系列',series)}${field('年款',year||'待核')}${field('车型',sport)}${facts}</dl>`
+  if(!spec)return `<dl>${field('系列',series)}${field('年款',year||'待核')}${field('车型',activities[sport]||sport)}${facts}</dl>`
   const {frame,groupset,brakes=[],drivetrain=[],suspension,wheels=[],motors,sizes,colors,parts,gearing}=spec
   const material=frame?.material_detail||translate(frame?.material)
   const group=[groupset?.manufacturer,groupset?.series,groupset?.electronic?'电子变速':''].filter(Boolean).join(' ')
@@ -385,7 +385,7 @@ function openBike(index,step=1){
     ${hasViews?`<button data-turn aria-pressed="false" aria-label="查看 3D 模型">3D</button>
     <div class="turnbar" hidden><button type="button" aria-label="自动旋转">▶</button><button aria-label="重置视角">↺</button></div>`:''}
     <p class="muted"></p></div>
-    ${identity('查看配置')}<div class="cardfoot">${serial(index)}${explore?'<button data-all-series>完整系列 ›</button>':''}</div></div></div>
+    ${identity('查看配置')}${explore?'<div class="cardfoot"><button data-all-series>完整系列 ›</button></div>':''}</div></div>
     <div class="detail back" inert>${cardHeader(index,'正面')}
     <div class="cardbody">${identity('查看正面')}
     <section class="info" id="specs"><div class="placeholder" aria-busy="true"></div></section>
