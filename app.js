@@ -281,7 +281,6 @@ const brandButton=document.querySelector('#brand')
 const seriesButton=document.querySelector('#series')
 const savedButton=document.querySelector('#saved')
 const findButton=document.querySelector('#find')
-const yearSelect=document.querySelector('[data-key="year"]')
 let filters={}
 let ranked
 let filterDirectory
@@ -365,7 +364,10 @@ function renderRoute(reset){
   if(filters.picker==='series')Object.assign(filters,{picker:'',series:''})
   const {cat,brand,series,query='',picker,year,saved}=filters
   updateFacets()
-  if(reset)dialog.close()
+  if(reset){
+    dialog.close()
+    choices.close()
+  }
   header.classList.remove('away')
   for(const button of rail.children){
     const active=button.dataset.cat===(cat||'')
@@ -390,8 +392,7 @@ function renderRoute(reset){
   if(!initial)main.innerHTML=''
   resetImages()
   if(!ranked){
-    yearSelect.innerHTML='<option value="">年份</option>'+allYears.map(date=>`<option>${date}</option>`).join('')
-    yearSelect.value=year||''
+    facetOptions.year[1]=allYears
     if(route==='#home'){
       if(!initial)main.innerHTML='<section class="wrap"><div class="cards"></div></section>'
       album()
@@ -419,8 +420,7 @@ function renderRoute(reset){
     return !year||Number(year)>=row[4]&&Number(year)<=(row[9]||row[4])
   })
   if(year&&/^\d{4}$/.test(year))years.add(Number(year))
-  yearSelect.innerHTML='<option value="">年份</option>'+[...years].sort((left,right)=>right-left).map(date=>`<option>${date}</option>`).join('')
-  yearSelect.value=year||''
+  facetOptions.year[1]=[...years].sort((left,right)=>right-left)
   if(picker)return directory(ids)
   const empty=saved&&!garage.size?'车库还没有收藏':'没有匹配的车型'
   main.innerHTML=`<section class="wrap"><div class="cards"></div><div class="empty" ${ids.length?'hidden':''}>${empty}<br><a href="#home">查看全部</a></div></section>`
@@ -505,7 +505,7 @@ search.form.onsubmit=event=>{
   search.blur()
 }
 document.addEventListener('keydown',event=>{
-  if(event.key==='/'&&!dialog.open&&event.target.tagName!=='INPUT'){
+  if(event.key==='/'&&!dialog.open&&!choices.open&&event.target.tagName!=='INPUT'){
     event.preventDefault()
     toggleSearch(true)
   }

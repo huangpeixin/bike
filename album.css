@@ -13,12 +13,32 @@ header .wrap{gap:0;padding:4px 0 0;border-bottom:1px solid #e7ebf0}
 #saved[aria-pressed=true] svg{fill:currentColor}
 header .filters{margin:0;gap:8px;flex-wrap:nowrap}
 header .filters button{height:42px;padding:0 4px;color:var(--sub);font-size:14px;min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-#facets:not([hidden]){display:flex;gap:6px;width:100%;padding:3px 0 6px}
-#facets select{flex:1;min-width:0;padding:10px 4px;background:#f2f5f8;border-radius:6px;font-size:13px}
-#facets option{color:#19212e}
-#facets button{font-size:13px;padding:0 4px}
-#refine[aria-expanded=true],#facets select:has(option:checked:not([value=""])){color:var(--foil)}
-#refine{flex:none;margin-left:auto}
+#facets:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;width:100%;padding:2px 0 12px}
+#facets button{min-height:40px;font-size:14px;padding:0 9px;border-radius:10px;color:var(--sub)}
+#facets [data-key]{flex:1 0 auto;background:#f2f5f9;white-space:nowrap}
+#facets [data-reset]{font-size:13px}
+#refine[aria-expanded=true],#refine.active,#facets .active{color:var(--foil)}
+#facets .active{background:#e8f0ff;font-weight:600}
+#refine{flex:none;margin-left:auto;display:flex;align-items:center;gap:6px}
+#refine svg{width:17px}
+#brand:after,#facets [data-key]:after{content:"";display:inline-block;width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-3px) rotate(45deg);margin-left:9px}
+#choices{background:white;width:min(420px,94vw);height:fit-content;max-height:78dvh;padding:0 18px 18px;border-radius:22px}
+#choices[open]{display:flex;flex-direction:column}
+#choices::backdrop{background:#13284551;backdrop-filter:blur(3px)}
+.choice-head{display:flex;align-items:center;justify-content:space-between;padding:10px 0;flex:none}
+.choice-head h2{font-size:19px;letter-spacing:0}
+.choice-head button{width:44px;height:44px;margin-right:-9px;color:var(--sub)}
+.options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:3px}
+#choices[data-field=year] .options{grid-template-columns:repeat(4,minmax(0,1fr))}
+.options button{padding:9px 3px;min-height:46px;border-radius:11px;background:#f2f5f9;font-weight:500;font-variant-numeric:tabular-nums}
+.options [aria-pressed=true]{background:var(--foil);color:white;font-weight:700}
+.options button:active,#facets button:active{transform:scale(.97)}
+:is(.options,#facets,.choice-head) button:focus-visible{outline-color:var(--foil);outline-offset:1px}
+@media(max-width:600px){
+  #choices{top:auto;bottom:0;margin:0;width:100%;border-radius:22px 22px 0 0;padding:0 12px calc(16px + env(safe-area-inset-bottom))}
+  #facets button{padding:0 6px;font-size:13px}
+  #choices[data-field=use] .options{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 .overview,.lines{display:flex;align-items:center;gap:10px;color:var(--paper);margin-bottom:12px}
 .overview{flex-wrap:wrap;padding-top:4px}
 .overview strong{font-size:24px;letter-spacing:-.7px;overflow-wrap:anywhere}
@@ -63,8 +83,6 @@ dialog.comparison{background:white;padding:0 16px;color:#161c26}
 .lines small{font-size:11px;margin-top:3px;color:#536174}
 .lines strong{max-width:145px;overflow-wrap:anywhere}
 #series{order:-1;background:transparent;padding-left:0;color:var(--foil);font-size:16px;font-weight:600}
-header .filters #series:after{content:none}
-header .filters button:after{content:"";display:inline-block;width:5px;height:5px;border:solid currentColor;border-width:0 1px 1px 0;transform:translateY(-3px) rotate(45deg);margin-left:9px}
 header form{margin:5px 0}
 header form button{color:var(--foil)}
 main:empty{display:none}
@@ -111,6 +129,9 @@ article .save:not(.wide){top:-4px;right:0;background:#fffc;color:#748195;width:3
 dialog{height:min(90dvh,740px);background:transparent;border-radius:24px;padding:0}
 dialog:not(.comparison){height:min(86dvh,126vw,616px);border-radius:20px}
 .faces{height:100%;perspective:1200px;position:relative}
+.faces.outgoing{position:absolute;inset:0;pointer-events:none}
+.faces .front{touch-action:none}
+.faces .back .cardbody{touch-action:pan-y}
 .faces .detail{position:absolute;inset:0;border:6px solid white;border-radius:24px;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .42s cubic-bezier(.4,0,.2,1)}
 .faces .back{transform:rotateY(180deg)}
 .faces.flipped .front{transform:rotateY(-180deg)}

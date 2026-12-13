@@ -7,28 +7,71 @@ const uses={
   'road-bike-touring':'公路旅行','mtb-bikepacking':'山地旅行'
 }
 const facetOptions={
+  year:['年份',allYears],
   power:['动力',['','电助力','人力']],
   material:['车架',materials],
   use:['用途',uses]
 }
 const refine=document.querySelector('#refine')
 const facets=document.querySelector('#facets')
-facets.innerHTML+=Object.entries(facetOptions).map(([key,[label,choices]])=>
-  `<select aria-label="${label}" data-key="${key}"><option value="">${label}</option>${Object.entries(choices).filter(([,name])=>name).map(([value,name])=>`<option value="${value}">${name}</option>`).join('')}</select>`
-).join('')+'<button>重置</button>'
+const choices=document.querySelector('#choices')
+const options=choices.querySelector('.options')
+facets.innerHTML=Object.keys(facetOptions).map(key=>
+  `<button data-key="${key}" aria-haspopup="dialog" aria-controls="choices"></button>`
+).join('')+'<button data-reset>重置</button>'
 function toggleFacets(open){
   facets.hidden=!open
   refine.ariaExpanded=String(open)
 }
 refine.onclick=()=>toggleFacets(facets.hidden)
-facets.onchange=event=>changeFilters({[event.target.dataset.key]:event.target.value})
-facets.querySelector('button').onclick=()=>changeFilters({year:'',material:'',power:'',use:''})
+function openChoices(key){
+  const [label,values]=facetOptions[key]
+  const entries=key==='year'?values.map(year=>[String(year),year]):Object.entries(values).filter(([,name])=>name)
+  choices.dataset.field=key
+  choices.querySelector('h2').textContent=label
+  options.innerHTML=[['','不限'],...entries].map(([value,name])=>
+    `<button data-value="${value}" aria-pressed="${value===(filters[key]||'')}">${escapeText(name)}</button>`
+  ).join('')
+  choices.showModal()
+  const selected=options.querySelector('[aria-pressed=true]')||options.firstElementChild
+  selected.focus({preventScroll:true})
+  selected.scrollIntoView({block:'nearest'})
+}
+facets.onclick=event=>{
+  const button=event.target.closest('button')
+  if(!button)return
+  if(button.dataset.key)openChoices(button.dataset.key)
+  else changeFilters({year:'',material:'',power:'',use:''})
+}
+choices.onclick=event=>{
+  const option=event.target.closest('[data-value]')
+  if(option){
+    choices.close()
+    changeFilters({[choices.dataset.field]:option.dataset.value})
+  }else if(event.target===choices||event.target.closest('.choice-head button'))choices.close()
+}
+options.onkeydown=event=>{
+  const columns=getComputedStyle(options).gridTemplateColumns.split(' ').length
+  const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-columns,ArrowDown:columns}[event.key]
+  if(!step)return
+  event.preventDefault()
+  options.children[[...options.children].indexOf(event.target)+step]?.focus()
+}
 function updateFacets(){
-  const count=['year',...Object.keys(facetOptions)].filter(key=>filters[key]).length
-  refine.textContent=count?`筛选 ${count}`:'筛选'
+  const count=Object.keys(facetOptions).filter(key=>filters[key]).length
+  refine.querySelector('span').textContent=count?`筛选 ${count}`:'筛选'
+  refine.classList.toggle('active',!!count)
   refine.disabled=!!filters.picker
   if(filters.picker||!count)toggleFacets(false)
-  for(const select of facets.querySelectorAll('select'))select.value=filters[select.dataset.key]||''
+  facets.querySelector('[data-reset]').hidden=!count
+  for(const button of facets.querySelectorAll('[data-key]')){
+    const key=button.dataset.key
+    const [label,values]=facetOptions[key]
+    const selected=key==='year'?filters.year:values[filters[key]]
+    button.textContent=selected||label
+    button.classList.toggle('active',!!selected)
+    button.ariaLabel=selected?`${label} ${selected}`:label
+  }
 }
 function matchesType(index,cat){
   const [primary,,,,,,,sport]=records[index]

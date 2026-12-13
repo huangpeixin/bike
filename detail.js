@@ -243,47 +243,106 @@ function showZoom(index,openingTap){
     closeTimer=setTimeout(()=>{if(large.isConnected)history.back()},340)
   }
 }
-function changeBike(direction){
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
+function translateCard(axis,distance){
+  return `translate${axis}(${distance}px)`
+}
+function changeBike(direction,axis='Y',drag=0){
   if(dialog.querySelector('.zoom')||dialog.classList.contains('comparison'))return
-  if(!activeBikes.includes(current))return
-  const offset=activeBikes.indexOf(current)+direction
+  const position=activeBikes.indexOf(current)
+  if(position<0)return
+  const offset=position+direction
   const next=activeBikes[offset]
   if(next===undefined)return
+  const previous=dialog.querySelector('.faces')
+  const scroll=previous.querySelector('.back .cardbody').scrollTop
+  previous.classList.add(`tone${cardTone(current)}`)
   const grid=main.querySelector('.cards')
   if(offset>=grid.querySelectorAll('article').length)appendCards()
   history.replaceState({bike:next},'')
   openBike(next,direction)
+  if(!reduceMotion.matches){
+    const incoming=dialog.querySelector('.faces')
+    const travel=direction*(axis==='Y'?incoming.offsetHeight:incoming.offsetWidth)
+    const timing={duration:260,easing:'cubic-bezier(.2,.72,.23,1)',fill:'both'}
+    previous.inert=true
+    previous.classList.add('outgoing')
+    previous.querySelector('#specs').removeAttribute('id')
+    dialog.append(previous)
+    previous.querySelector('.back .cardbody').scrollTop=scroll
+    previous.animate([{transform:translateCard(axis,drag)},{transform:translateCard(axis,-travel)}],timing).onfinish=()=>previous.remove()
+    incoming.animate([{transform:translateCard(axis,travel+drag)},{transform:'none'}],{...timing,fill:'none'})
+  }
   const card=grid.querySelector(`[data-bike="${next}"]`)
   if(!card)return
   const rect=card.getBoundingClientRect()
   if(rect.top<0||rect.bottom>innerHeight-54)window.scrollBy(0,rect.top-(innerHeight-rect.height)/2)
 }
 let gesture
+function cancelSwipe(){
+  if(gesture?.drag){
+    const {faces,axis,drag}=gesture
+    faces.style.transform=''
+    faces.animate([{transform:translateCard(axis,drag)},{transform:'none'}],{duration:160,easing:'ease-out'})
+  }
+  gesture=null
+}
 dialog.ontouchstart=event=>{
+  cancelSwipe()
   if(event.touches.length===2&&event.target.closest('.visual:not(.turning)')?.querySelector('img')&&!dialog.querySelector('.zoom')){
     history.pushState({...history.state,zoom:true},'')
     showZoom(current)
   }
   dialog.querySelector('.zoom')?.beginTouch(event)
-  gesture=event.touches.length===1&&!event.target.closest('.turning,.turnbar,button,.zoom,a')?event.touches[0]:null
+  const faces=event.target.closest('.faces:not(.outgoing)')
+  if(!faces||event.touches.length!==1||event.target.closest('.turning,.turnbar,button,.zoom,a'))return
+  const body=event.target.closest('.cardbody')
+  gesture={faces,start:event.touches[0],top:!body||body.scrollTop<=1,bottom:!body||body.scrollTop+body.clientHeight>=body.scrollHeight-1,drag:0}
 }
-dialog.ontouchmove=event=>dialog.querySelector('.zoom')?.moveTouch(event)
+dialog.ontouchmove=event=>{
+  if(!gesture)return dialog.querySelector('.zoom')?.moveTouch(event)
+  const horizontal=event.touches[0].clientX-gesture.start.clientX
+  const vertical=event.touches[0].clientY-gesture.start.clientY
+  if(!gesture.axis){
+    if(Math.max(Math.abs(horizontal),Math.abs(vertical))<6)return
+    gesture.axis=Math.abs(vertical)>=Math.abs(horizontal)?'Y':'X'
+    if(gesture.axis==='Y'&&!(vertical<0?gesture.bottom:gesture.top))return cancelSwipe()
+  }
+  if(event.cancelable)event.preventDefault()
+  const delta=gesture.axis==='Y'?vertical:horizontal
+  if(gesture.axis==='Y'&&!(delta<0?gesture.bottom:gesture.top))return cancelSwipe()
+  gesture.distance=delta
+  if(reduceMotion.matches)return
+  const neighbor=activeBikes.indexOf(current)-Math.sign(delta)
+  const limit=activeBikes[neighbor]===undefined?16:90
+  gesture.drag=limit*Math.tanh(delta/limit)
+  gesture.faces.style.transform=translateCard(gesture.axis,gesture.drag)
+}
 dialog.ontouchend=event=>{
   dialog.querySelector('.zoom')?.endTouch(event)
   if(!gesture||event.touches.length)return
-  const touch=event.changedTouches[0]
-  const distance=gesture.clientX-touch.clientX
-  if(Math.abs(distance)>55&&Math.abs(distance)>Math.abs(gesture.clientY-touch.clientY)*1.7){
-    if(event.cancelable)event.preventDefault()
-    changeBike(Math.sign(distance))
-  }
+  const {axis,distance=0,drag}=gesture
+  if(!axis)return cancelSwipe()
+  if(event.cancelable)event.preventDefault()
+  const direction=-Math.sign(distance)
+  const position=activeBikes.indexOf(current)
+  if(Math.abs(distance)<48||position<0||activeBikes[position+direction]===undefined)return cancelSwipe()
   gesture=null
+  changeBike(direction,axis,drag)
 }
-dialog.ontouchcancel=()=>gesture=null
+dialog.ontouchcancel=cancelSwipe
 dialog.onkeydown=event=>{
-  if(event.target.matches('input')||!['ArrowLeft','ArrowRight'].includes(event.key))return
+  if(event.target.matches('input')||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key))return
+  const vertical=event.key==='ArrowUp'||event.key==='ArrowDown'
+  const direction=event.key==='ArrowRight'||event.key==='ArrowDown'?1:-1
+  const body=dialog.querySelector('.faces.flipped:not(.outgoing) .back .cardbody')
+  if(vertical&&body&&(direction>0?body.scrollTop+body.clientHeight<body.scrollHeight-1:body.scrollTop>1)){
+    event.preventDefault()
+    body.scrollBy(0,direction*48)
+    return
+  }
   event.preventDefault()
-  changeBike(event.key==='ArrowRight'?1:-1)
+  changeBike(direction,vertical?'Y':'X')
 }
 function cardHeader(index,label){
   return `<div class="cardhead"><span class="mark">${badge(records[index][1])}</span>
@@ -310,7 +369,7 @@ function setupFlip(){
 function openBike(index,step=1){
   disposeViewer?.()
   disposeViewer=null
-  const flipped=dialog.open&&dialog.querySelector('.faces.flipped')
+  const flipped=dialog.open&&dialog.querySelector('.faces.flipped:not(.outgoing)')
   current=index
   const [cat,brand,series,name,year,id,image,sport,kind]=records[index]
   const hasViews=spinBikes.has(index)
