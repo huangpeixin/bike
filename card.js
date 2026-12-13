@@ -59,13 +59,13 @@ function groupSeries(ids){
   return [...groups.values()].map(items=>items.sort(coverOrder))
 }
 const seriesYear=items=>items.reduce((year,index)=>Math.max(year,lastYear(index)),0)
-function seriesMarkup(index,picture,count,year,alternates=[]){
+function seriesMarkup(index,picture,count,year,alternates=[],purpose=''){
   const [,brand,series]=records[index]
   const date=year?`${year} 款`:''
   return `<article class="tone${cardTone(index)}"><button class="card" data-series="${index}" aria-label="${escapeText(brand+' '+series)} ${date} ${count} 款">
     <span class="mark">${badge(brand)}</span>
     <span class="image" data-alternate="${alternates.join(',')}">${picture}</span>
-    <span class="caption"><small><span>${year||''}</span>${count} 款</small><strong>${escapeText(series)}</strong></span>
+    <span class="caption"><small><span>${year||''}</span>${purpose?`<span>${escapeText(purpose)}</span>`:''}${count} 款</small><strong>${escapeText(series)}</strong></span>
     </button></article>`
 }
 function cardMarkup(index,picture,newYear){

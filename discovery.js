@@ -52,28 +52,45 @@ function matchesFacets(index){
     (!filters.use||records[index][7]===filters.use)
 }
 const yearTerm=/^(199[89]|20[012]\d)$/
-let lookup
+const lookup=[]
+function mostCommon(items,label){
+  const counts=new Map()
+  for(const index of items){
+    const value=label(index)
+    if(value)counts.set(value,(counts.get(value)||0)+1)
+  }
+  return [...counts].sort((left,right)=>right[1]-left[1])[0]?.[0]||''
+}
+const activity=index=>uses[records[index][7]]||types[records[index][0]]
+const purpose=items=>mostCommon(items,activity)
+const frameMaterial=index=>materials[attributes[index]%10]
+function brandOverview(brand,ids,groups){
+  const label=aliases[brand]?.split(' ')[0]||brand
+  const range=spanYears(ids)
+  const reset=linkTo({brand:'',series:'',query:'',year:'',cat:'',material:'',power:'',use:''})
+  main.querySelector('.wrap').insertAdjacentHTML('afterbegin',`<div class="brand-profile">
+    <span>${badge(brand)}</span><div><strong>${escapeText(label)}</strong>
+    <small>${[range,`${groups.length} 个系列`,`${ids.length} 款`].filter(Boolean).join(' · ')}</small></div>
+    <a href="${reset}">全部品牌</a></div>`)
+}
 function searchMatches(ids,terms){
   if(!terms.length)return {ids}
-  lookup??=records.map(([,brand,series,name])=>({
-    brand:normalize(brand),series:normalize(series),name:normalize(name),
-    parts:name.toLowerCase().split(/[\s/._-]+/).filter(Boolean)
-  }))
   const words=terms.filter(term=>!yearTerm.test(term))
   if(!words.length)return {ids}
   const exactSeries=[],models=[],prefix=[],brands=[]
   for(const index of ids){
-    const item=lookup[index]
-    const brand=records[index][1]
+    const [,brand,series,name]=records[index]
+    const item=lookup[index]??={brand:normalize(brand),series:normalize(series),name:normalize(name)}
     const modelWords=words.filter(term=>term!==item.brand&&!aliases[brand]?.split(' ').some(alias=>normalize(alias)===term))
     if(!modelWords.length){brands.push(index);continue}
     const text=modelWords.join('')
     if(text===item.series)exactSeries.push(index)
     if(item.name===text)models.push(index)
-    else if(item.name.startsWith(text)||modelWords.every(word=>item.parts.includes(word)))prefix.push(index)
+    else if(item.name.startsWith(text)||modelWords.every(word=>(item.parts??=name.toLowerCase().split(/[\s/._-]+/)).includes(word)))prefix.push(index)
   }
-  if(brands.length)return {ids:brands}
-  if(exactSeries.length)return {ids:exactSeries}
+  const oneBrand=items=>items.every(index=>records[index][1]===records[items[0]][1])
+  if(brands.length)return {ids:brands,brand:oneBrand(brands)&&records[brands[0]][1]}
+  if(exactSeries.length)return {ids:exactSeries,series:oneBrand(exactSeries)&&exactSeries.every(index=>records[index][2]===records[exactSeries[0]][2])}
   if(models.length||prefix.length){
     const matches=[...models,...prefix]
     return {ids:matches,direct:models.length>0||matches.length<=24||groupSeries(matches).length===1,exact:new Set(models)}
@@ -82,6 +99,12 @@ function searchMatches(ids,terms){
 }
 function modelLine(index){
   const [,brand,series,name]=records[index]
+  if(brand==='Trek'&&series==='Fuel')return name.match(/^Fuel (EXe|EX|LX|MX|EX\+)(?=\s|$)/i)?.[0]
+  if(brand==='Victoria')return name.match(/\b(Diamant|Trapez|Wave)\b/i)?.[0]
+  if(brand==='Univega'&&series==='Alpina')return name.match(/^Alpina (HT|SL|E|LTD|H[Tt]S)\b/i)?.[0]
+  if(brand==='Haibike')return name.match(/^(?:SDURO|XDURO) ([A-Za-z]+)/i)?.[1]
+  if(brand==='BMC')return name.match(/\b(SLR 01|SLR01|SLR|SLR02|ALR|SLX|SL)\b/i)?.[0].replace(' ','')
+  if(brand==='Cannondale')return name.match(/\b(Neo|Carbon|Alloy|Hi-MOD|SE|CX)\b/i)?.[0]
   if(brand==='Giant'||brand==='Liv'){
     const line=name.match(/\b(Advanced(?: SL\b| Pro\b| E\+)?|SLR\b|SL\b|Alliance\b|Composite\b)/i)?.[1]
     return line&&line.replace(/\w+/g,word=>word.length<=3&&word.toLowerCase()!=='pro'?word.toUpperCase():word[0].toUpperCase()+word.slice(1).toLowerCase())
@@ -98,26 +121,45 @@ function spanYears(items){
   const first=Math.min(...dates),last=seriesYear(items)
   return first===last?String(first):`${first}–${last}`
 }
+function seriesLines(items){
+  if(items.length<6)return new Map()
+  for(const label of [modelLine,frameMaterial,activity,modelYear]){
+    const lines=new Map()
+    const rest=[]
+    for(const index of items){
+      const line=label(index)
+      if(!line){rest.push(index);continue}
+      if(!lines.has(line))lines.set(line,[])
+      lines.get(line).push(index)
+    }
+    const maxUnknown=label===modelLine ? 0.7 : 0.5
+    if(lines.size<2||rest.length>items.length*maxUnknown)continue
+    if(label!==modelYear){
+      if(Math.max(...Array.from(lines.values(),group=>group.length))>items.length*.94)continue
+      if(rest.length)lines.set('其他款',rest)
+    }
+    return lines
+  }
+  return new Map()
+}
 function seriesOverview(items){
   if(!items.length)return
-  const lines=new Map()
-  for(const index of items){
-    const line=modelLine(index)
-    if(!line)continue
-    if(!lines.has(line))lines.set(line,[])
-    lines.get(line).push(index)
-  }
-  const showLines=lines.size>=2&&items.length>=6
-  const summary=[spanYears(items),`${items.length} 款`].filter(Boolean).join(' · ')
+  const lines=seriesLines(items)
+  const showLines=lines.size>1
+  const mainUse=purpose(items)
+  const summary=[mainUse,spanYears(items),`${items.length} 款`].filter(Boolean).join(' · ')
   const choices=showLines?[...lines].map(([line,group])=>{
     const cover=group.find(index=>records[index][6])??group[0]
+    const material=mostCommon(group,frameMaterial)
+    const years=spanYears(group)
+    const detail=[purpose(group),material,years].find(value=>value&&value!==line&&value!==mainUse)
     return `<button data-line="${escapeText(line)}" aria-pressed="${line===filters.line}">
-      <span class="cover">${photo(cover,true,true)}</span>
-      <strong>${escapeText(line)}</strong><small>${spanYears(group)} · ${group.length} 款</small></button>`
+      <span class="cover" data-alternate="${group.filter(index=>index!==cover&&records[index][6]).slice(0,2)}">${photo(cover,true,true)}</span>
+      <strong>${escapeText(line)}</strong><small>${escapeText(detail?detail+' · ':'')}${group.length} 款</small>${years&&![detail,line].includes(years)?`<small>${years}</small>`:''}</button>`
   }).join(''):''
   const [,brand,series]=records[items[0]]
   const restricted=items.length<records.reduce((count,row)=>count+Number(row[1]===brand&&row[2]===series),0)
-  main.querySelector('.wrap').insertAdjacentHTML('afterbegin',`<div class="overview"><strong>${escapeText(series)}</strong><small>${summary}</small>${restricted?'<button data-all-series>完整系列</button>':''}${items.length>1||comparison?'<button data-compare>对比</button>':''}</div>
+  main.querySelector('.wrap').insertAdjacentHTML('afterbegin',`<div class="overview"><div><strong>${escapeText(series)}</strong><small>${escapeText(summary)}</small></div>${restricted?'<button data-all-series>完整系列</button>':''}${items.length>1||comparison?'<button data-compare>对比</button>':''}</div>
     ${showLines?`<div class="lines"><button data-line="" aria-pressed="${!lines.has(filters.line)}">全部</button>${choices}</div>`:''}`)
   const strip=main.querySelector('.lines')
   if(strip&&filters.line)strip.scrollLeft=strip.querySelector('[aria-pressed=true]').offsetLeft-45
@@ -172,7 +214,10 @@ async function showComparison(pair){
     }))
     if(!values.isConnected)return
     const labels=new Set([...specs[0].keys(),...specs[1].keys()])
-    values.innerHTML=[...labels].map(label=>`<div class="pair-row"><small>${escapeText(label)}</small>${specs.map(fields=>`<div>${escapeText(fields.get(label)||'—')}</div>`).join('')}</div>`).join('')||'暂无配置资料'
+    const difference=label=>specs.every(fields=>fields.has(label))&&specs[0].get(label)!==specs[1].get(label)
+    const priority=['车架','套件','传动','刹车','轮组','电机','电池','前避震','后避震']
+    const rank=label=>difference(label)?(priority.includes(label)?priority.indexOf(label):priority.length):100
+    values.innerHTML=[...labels].sort((left,right)=>rank(left)-rank(right)).map(label=>`<div class="pair-row${difference(label)?' differs':''}"><small>${escapeText(label)}</small>${specs.map(fields=>`<div>${escapeText(fields.get(label)||'—')}</div>`).join('')}</div>`).join('')||'暂无配置资料'
   }catch{
     values.innerHTML='<button>配置加载失败，点此重试</button>'
     values.querySelector('button').onclick=()=>showComparison(pair)
