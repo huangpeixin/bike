@@ -31,7 +31,7 @@ function seriesMarkup(index,picture,count,alternates=[]){
   return `<article class="tone${cardTone(index)}"><button class="card" data-series="${index}" aria-label="${escapeText(brand+' '+series)} ${count} 款">
     <span class="mark">${badge(brand)}</span>
     <span class="image" data-alternate="${alternates.join(',')}">${picture}</span>
-    <span class="caption"><small>${count} 款${spinBikes.has(index)?'<em>360°</em>':''}</small><strong>${escapeText(series)}</strong></span>
+    <span class="caption"><small>${count} 款${spinBikes.has(index)?'<em>3D</em>':''}</small><strong>${escapeText(series)}</strong></span>
     </button></article>`
 }
 function cardMarkup(index,picture){
@@ -41,6 +41,6 @@ function cardMarkup(index,picture){
   return `<article class="tone${cardTone(index)}"><button class="card" data-bike="${index}" aria-label="${escapeText(brand+' '+name+' '+years)}">
     <span class="mark">${badge(brand)}</span>
     <span class="image">${picture}</span>
-    <span class="caption"><small>${years}${spinBikes.has(index)?'<em>360°</em>':''}</small><strong>${escapeText(short)}</strong></span>
+    <span class="caption"><small>${years}${spinBikes.has(index)?'<em>3D</em>':''}</small><strong>${escapeText(short)}</strong></span>
     </button>${saveButton(index)}</article>`
 }

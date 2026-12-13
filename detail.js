@@ -98,150 +98,57 @@ function describe(index,spec){
     ${domestic?`<h3>国内版本</h3><dl>${facts}</dl>`:''}
     ${spec.description&&!/https?:|www\./i.test(spec.description)?`<p>${escapeText(spec.description)}</p>`:''}`
 }
+let viewerRequest
+let disposeViewer
+function loadViewer(priority){
+  if(!viewerRequest)viewerRequest=scriptFile('viewer.bundle.js?v=3d1',false,priority).catch(error=>{
+    viewerRequest=null
+    throw error
+  })
+  return viewerRequest
+}
 function setupViews(index,visual,hint){
-  const original=visual.innerHTML
-  const [real,turn,details]=dialog.querySelectorAll('.tabs button')
+  const [real,turn,details]=dialog.querySelectorAll('.tabs > button')
   const bar=dialog.querySelector('.turnbar')
-  const slider=bar.querySelector('input')
-  const play=bar.querySelector('button')
-  let timer
-  function autoplay(enabled){
-    clearInterval(timer)
-    play.textContent=enabled?'Ⅱ':'▶'
-    play.ariaLabel=enabled?'暂停旋转':'自动旋转'
-    if(!enabled)return
-    timer=setInterval(()=>{
-      if(!canvas.isConnected||!dialog.open)return clearInterval(timer)
-      if(!document.hidden&&frames.every(item=>item.picture))show(position+1)
-    },550)
-  }
-  play.onclick=()=>autoplay(play.ariaLabel==='自动旋转')
-  const canvas=document.createElement('canvas')
-  canvas.setAttribute('role','img')
-  canvas.width=Math.min(1200,Math.round(visual.clientWidth*devicePixelRatio))
-  canvas.height=Math.round(canvas.width*735/1200)
-  const context=canvas.getContext('2d')
-  const positions=['传动侧','右前方','正前方','左前方','非传动侧','左后方','正后方','右后方']
-  const source=[`photos/${index}.webp`]
-  const bmc=slot=>['angles/bmc.webp',2,slot]
-  const tarmac=slot=>['angles/tarmac.webp',3,slot]
-  const frames=index===6765?
-    [source,['angles/bmc-2.jpg'],bmc(0),bmc(1),['angles/bmc-side.webp',2,2],bmc(2),bmc(3),['angles/bmc-3.jpg']]:
-    [source,tarmac(0),tarmac(1),tarmac(2),tarmac(3),tarmac(6),tarmac(7),tarmac(8)]
-  const closeups=[['angles/bmc-4.jpg'],['angles/bmc-5.jpg']]
-  const cache=new Map()
-  let sequence=frames
-  let position=0
-  let pending=0
-  let rendered=-1
-  function load(path){
-    if(!cache.has(path)){
-      const image=new Image()
-      image.src=path
-      cache.set(path,image.decode().then(()=>image).catch(error=>{
-        cache.delete(path)
-        throw error
-      }))
-    }
-    return cache.get(path)
-  }
-  function paint(){
-    pending=0
-    if(!canvas.isConnected||!dialog.open||rendered===position)return
-    const [,columns=1]=sequence[position]
-    const frame=sequence[position].picture
-    if(!frame)return
-    const label=sequence===frames?positions[position]:['车头与前叉','上管与水壶架'][position]
-    const text=`${label}${columns===1?'':' · AI 合成'}`
-    visual.classList.remove('waiting')
-    context.clearRect(0,0,canvas.width,canvas.height)
-    context.drawImage(frame,0,0)
-    rendered=position
-    hint.textContent=text
-    canvas.setAttribute('aria-label',text)
-  }
-  function prepare(item){
-    if(item.picture||item.loading)return
-    const [path,columns=1,slot=0]=item
-    item.loading=true
-    load(path).then(image=>{
-      if(!visual.isConnected||!dialog.open)return
-      const frame=document.createElement('canvas')
-      frame.width=canvas.width
-      frame.height=canvas.height
-      const width=image.naturalWidth/columns
-      const height=image.naturalHeight/columns
-      const scale=Math.min(canvas.width/width,canvas.height/height)
-      frame.getContext('2d').drawImage(image,slot%columns*width,Math.floor(slot/columns)*height,width,height,
-        (canvas.width-width*scale)/2,(canvas.height-height*scale)/2,width*scale,height*scale)
-      item.picture=frame
-      if(sequence[position]===item&&canvas.isConnected&&!pending)pending=requestAnimationFrame(paint)
-    }).catch(()=>{
-      if(!canvas.isConnected||!sequence.includes(item))return
-      autoplay(false)
-      visual.classList.remove('waiting')
-      hint.textContent='图片加载失败，滑动重试'
-    }).finally(()=>item.loading=false)
-  }
-  function show(next){
-    position=(next+sequence.length)%sequence.length
-    slider.value=position
-    if(!sequence[position].picture){
-      visual.classList.toggle('waiting',rendered===-1)
-      prepare(sequence[position])
-    }else if(rendered===position) {
-      hint.textContent=canvas.getAttribute('aria-label')
-    }else if(!pending)pending=requestAnimationFrame(paint)
-  }
+  const [play,reset]=bar.querySelectorAll('button')
+  const image=visual.querySelector('img')
+  let version=0
   function select(tab){
-    rendered=-1
+    version++
+    disposeViewer?.()
+    disposeViewer=null
     visual.classList.remove('waiting')
-    play.hidden=tab!==turn
-    autoplay(tab===turn&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
-    for(const button of [real,turn,details].filter(Boolean))button.ariaPressed=String(button===tab)
     visual.classList.toggle('turning',tab!==real)
-    bar.hidden=tab===real
-    if(tab===real){
-      visual.innerHTML=original
-      hint.textContent=''
-      return
-    }
-    sequence=tab===turn?frames:closeups
-    slider.max=sequence.length-1
-    if(!canvas.isConnected&&visual.querySelector('img')?.naturalWidth){
-      const image=visual.querySelector('img')
-      const scale=Math.min(canvas.width/image.naturalWidth,canvas.height/image.naturalHeight)
-      const width=image.naturalWidth*scale
-      const height=image.naturalHeight*scale
-      context.clearRect(0,0,canvas.width,canvas.height)
-      context.drawImage(image,(canvas.width-width)/2,(canvas.height-height)/2,width,height)
-    }
-    visual.replaceChildren(canvas)
-    show(0)
-    sequence.forEach(prepare)
+    hint.textContent=''
+    bar.hidden=true
+    for(const button of [real,turn,details].filter(Boolean))button.ariaPressed=String(tab===button)
+    visual.replaceChildren(image)
   }
   real.onclick=()=>select(real)
-  turn.onclick=()=>select(turn)
-  visual.preload=()=>{if(!canvas.isConnected)frames.forEach(prepare)}
-  if(details)details.onclick=()=>select(details)
-  slider.onpointerdown=()=>autoplay(false)
-  slider.oninput=()=>{
-    autoplay(false)
-    show(Number(slider.value))
+  visual.preload=()=>loadViewer('low').catch(()=>{})
+  turn.onclick=async()=>{
+    if(turn.ariaPressed==='true')return
+    select(turn)
+    const request=version
+    const active=()=>request===version&&visual.isConnected&&dialog.open
+    function failed(){
+      if(!active())return
+      select(real)
+      hint.textContent='3D 暂时不可用，已显示实车图'
+    }
+    visual.classList.add('waiting')
+    try{
+      await Promise.all([loadViewer('high'),image.decode()])
+      if(!active())return
+      disposeViewer=window.drawBike(visual,index,image,play,reset,failed)
+      visual.classList.remove('waiting')
+      bar.hidden=false
+    }catch{failed()}
   }
-  let start
-  canvas.onpointerdown=event=>{
-    autoplay(false)
-    canvas.setPointerCapture(event.pointerId)
-    start={left:event.clientX,position}
+  if(details)details.onclick=()=>{
+    select(details)
+    visual.innerHTML='<div class="closeups"><img src="angles/bmc-4.jpg" alt="车头与前叉"><img src="angles/bmc-5.jpg" alt="上管与水壶架"></div>'
   }
-  canvas.onpointermove=event=>{
-    if(!start||!canvas.hasPointerCapture(event.pointerId))return
-    const steps=Math.round((event.clientX-start.left)/(canvas.clientWidth/sequence.length))
-    const next=(start.position+steps%sequence.length+sequence.length)%sequence.length
-    if(next!==position)show(next)
-  }
-  canvas.onlostpointercapture=()=>start=null
 }
 function showZoom(index,openingTap){
   const large=document.createElement('button')
@@ -420,6 +327,8 @@ dialog.onkeydown=event=>{
   changeBike(event.key==='ArrowRight'?1:-1)
 }
 async function openBike(index,step=1){
+  disposeViewer?.()
+  disposeViewer=null
   const strip=related.includes(index)&&dialog.querySelector('.related')
   const scrollLeft=strip?.scrollLeft
   current=index
@@ -431,8 +340,8 @@ async function openBike(index,step=1){
     <div class="cardhead"><span class="mark">${badge(brand)}</span>${saveButton(index)}<button class="close" aria-label="关闭">×</button></div>
     <div class="cardbody">
     <div class="media"><div class="visual">${photo(index,false,true)}</div>
-    ${hasViews?`<div class="tabs"><button aria-pressed="true">实车</button><button data-turn aria-pressed="false">360°</button>${index===6765?'<button aria-pressed="false">细节</button>':''}</div>
-    <div class="turnbar" hidden><input type="range" min="0" step="1" aria-label="切换角度"><button type="button" aria-label="自动旋转">▶</button></div>`:''}
+    ${hasViews?`<div class="tabs"><button aria-pressed="true">实车</button><button data-turn aria-pressed="false">3D 模型</button>${index===6765?'<button aria-pressed="false">细节</button>':''}
+    <div class="turnbar" hidden><button type="button" aria-label="自动旋转">▶</button><button aria-label="重置视角">↺</button></div></div>`:''}
     <p class="muted"></p></div>
     <div class="identity"><small>${types[cat]}　/　${year||'年款待核'}</small><h2>${escapeText(name)}</h2></div>
     <section class="related" aria-label="同系列" hidden></section>
@@ -479,6 +388,8 @@ async function openBike(index,step=1){
 }
 dialog.onclose=()=>{
   if(dialog.open)return
+  disposeViewer?.()
+  disposeViewer=null
   relatedImages?.disconnect()
   related=[]
   current=null

@@ -1,13 +1,14 @@
 const fs=require('node:fs')
 const vm=require('node:vm')
 const sharp=require('sharp')
-const {transformSync}=require('esbuild')
+const {transformSync,buildSync}=require('esbuild')
 process.chdir(__dirname)
 const read=file=>fs.readFileSync(file,'utf8')
 const join=files=>files.map(read).join('\n')
 const compact=(files,loader)=>transformSync(join(files),{loader,minify:true,charset:'utf8',target:'es2022'}).code
 
 async function build(){
+  buildSync({absWorkingDir:__dirname,entryPoints:['viewer.js'],outfile:'viewer.bundle.js',bundle:true,minify:true,target:'es2022',nodePaths:require.resolve.paths('three')})
   const data=join(['picks.js','assets.js','catalog.js','china.js','card.js'])
   const [rows,firstSeries,heart,render]=vm.runInNewContext(`${data}
     const records=bikes,garage=new Set()

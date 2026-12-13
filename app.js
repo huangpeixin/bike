@@ -383,7 +383,7 @@ function renderRoute(reset){
   if(picker)return directory(ids)
   const empty=saved&&!garage.size?'车库还没有收藏':'没有匹配的车型'
   main.innerHTML=`<section class="wrap"><div class="cards"></div><div class="empty" ${ids.length?'hidden':''}>${empty}<br><a href="#home">查看全部</a></div></section>`
-  if(series&&brand)cards(sortBikes(ids))
+  if(series&&brand)cards(sortBikes(ids).sort((left,right)=>Number(spinBikes.has(right))-Number(spinBikes.has(left))))
   else album(ids)
 }
 function sortBikes(ids){
