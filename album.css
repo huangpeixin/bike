@@ -63,9 +63,8 @@ dialog{height:min(90dvh,740px);background:transparent;border-radius:24px;padding
 .front .identity{padding-bottom:4%}
 .front .cardbody:has(.related[hidden]){justify-content:safe center}
 .back .identity{background:linear-gradient(var(--wash),white);padding-bottom:2%}
-.flip{display:flex;flex:none;align-items:center;gap:5px;height:36px;padding:0 10px;border-radius:18px;background:#ffffffb8;font-weight:600;font-size:13px;color:var(--ink)}
-.flip svg{width:16px;height:16px}
-.flip:active{background:white}
+.flip{flex:none;min-width:44px;height:40px;font-size:13px;color:#505d6d}
+.flip:active{color:var(--ink)}
 .cardhead{background:var(--wash)}
 .cardhead .mark{mix-blend-mode:multiply;min-width:0}
 .cardhead button:is(.save,.close){background:transparent}
@@ -95,7 +94,6 @@ img.loading{visibility:hidden}
 .card strong{height:2.3em}
 .placeholder{height:144px}
 :is(.image,.cover,.visual,.zoom):has(img.loading)::after,.visual.waiting:after{content:"";position:absolute;inset:6% 5%;pointer-events:none}
-.visual[style]:has(img.loading)::after{inset:0;background:var(--preview) center/contain no-repeat;mix-blend-mode:multiply;animation:none}
 @keyframes shimmer{to{background-position:-170% 0}}
 @media(prefers-reduced-motion:reduce){
   .faces .detail{transition:none}

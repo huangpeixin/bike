@@ -39,11 +39,11 @@ async function getSpecs(index,priority){
   catch(error){chunks.delete(key);throw error}
 }
 const warmed=new Map()
-function warmBike(index,specs=true){
+function warmBike(index,{specs=true,preview=true}={}){
   if(index===undefined||!canPreload())return
   if(specs&&!requests.size)getSpecs(index,'low').catch(()=>{})
   if(!records[index][6])return
-  const {url}=photoSource(index,true)
+  const {url}=photoSource(index,preview)
   if(warmed.has(url))return
   const image=new Image()
   image.fetchPriority='low'
@@ -64,7 +64,7 @@ main.addEventListener('pointerover',event=>{
     if(card.dataset.bike)warmBike(Number(card.dataset.bike))
     else if(ranked&&card.dataset.series){
       const items=albumGroups.find(group=>group[0]===Number(card.dataset.series))
-      if(items)warmBike(sortBikes([...items]).find(index=>!firstImages[index]),false)
+      if(items)warmBike(sortBikes([...items]).find(index=>!firstImages[index]),{specs:false})
     }
   },220)
 })
@@ -344,7 +344,7 @@ dialog.onkeydown=event=>{
 }
 function cardHeader(index,label){
   return `<div class="cardhead"><span class="mark">${badge(records[index][1])}</span>
-    <button class="flip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12a4 4 0 0 1 4 4M10 2 6 6l4 4M18 18H6a4 4 0 0 1-4-4m12 0 4 4-4 4"/></svg>${label}</button>
+    <button class="flip">${label}</button>
     ${saveButton(index)}<button class="close" aria-label="关闭">×</button></div>`
 }
 function setupFlip(){
@@ -366,7 +366,6 @@ function setupFlip(){
 function openBike(index,step=1){
   disposeViewer?.()
   disposeViewer=null
-  const preview=document.querySelector(`img[data-photo="${index}"]:not(.loading)`)?.currentSrc
   const strip=related.includes(index)&&dialog.querySelector('.related')
   const scrollTop=strip?.scrollTop
   current=index
@@ -399,7 +398,6 @@ function openBike(index,step=1){
     revealBike(strip,index)
   }else showSeries(index)
   const visual=dialog.querySelector('.visual')
-  if(preview)visual.style.setProperty('--preview',`url("${preview}")`)
   const hint=dialog.querySelector('.media p')
   if(hasViews)setupViews(index,visual,hint)
   visual.onclick=event=>{
@@ -420,7 +418,7 @@ async function loadConfiguration(index,visual,step){
     setTimeout(()=>{
       if(!body.isConnected||!dialog.open||!canPreload()||dialog.querySelector('.zoom,.turning'))return
       const items=history.state?.related?related:activeBikes
-      warmBike(items[items.indexOf(index)+step])
+      warmBike(items[items.indexOf(index)+step],{preview:false})
       visual.preload?.()
     },450)
   }catch{
