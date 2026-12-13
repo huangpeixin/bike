@@ -51,11 +51,29 @@ article .save:not(.wide){background:transparent}
 .cats a:last-child{display:flex;align-items:center;justify-content:center;font-weight:bold}
 .media{background:linear-gradient(159deg,var(--wash),white 92%)}
 .detail,.identity{background:white}
+dialog{height:min(90dvh,740px);background:transparent;border-radius:24px;padding:0}
+.faces{height:100%;perspective:1200px;position:relative}
+.faces .detail{position:absolute;inset:0;border:6px solid white;border-radius:24px;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .42s cubic-bezier(.4,0,.2,1)}
+.faces .back{transform:rotateY(180deg)}
+.faces.flipped .front{transform:rotateY(-180deg)}
+.faces.flipped .back{transform:rotateY(0)}
+.faces .detail[inert]{pointer-events:none}
+.front .cardbody{display:flex;flex-direction:column}
+.front .media,.front .identity{flex:none}
+.front .identity{padding-bottom:4%}
+.front .cardbody:has(.related[hidden]){justify-content:safe center}
+.back .identity{background:linear-gradient(var(--wash),white);padding-bottom:2%}
+.flip{display:flex;flex:none;align-items:center;gap:5px;height:36px;padding:0 10px;border-radius:18px;background:#ffffffb8;font-weight:600;font-size:13px;color:var(--ink)}
+.flip svg{width:16px;height:16px}
+.flip:active{background:white}
 .cardhead{background:var(--wash)}
-.cardhead .mark{mix-blend-mode:multiply}
+.cardhead .mark{mix-blend-mode:multiply;min-width:0}
 .cardhead button:is(.save,.close){background:transparent}
-.related{display:flex;position:relative;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:0 5% 14px;scroll-padding:0 5%;scroll-snap-type:x proximity}
-.related button{flex:0 0 30%;min-width:0;border-radius:10px;border:1px solid #e2e6eb;padding:5px 6px 7px;text-align:left;scroll-snap-align:start}
+.related{flex:1 0 146px;position:relative;overflow-y:auto;scrollbar-width:thin;padding:0 5% 14px;scroll-padding-top:32px}
+.year-group{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-bottom:8px}
+.related h3{grid-column:1/-1;position:sticky;top:0;z-index:1;background:white;display:flex;align-items:center;gap:10px;margin:0;font-size:13px;line-height:24px;font-variant-numeric:tabular-nums}
+.related h3:after{content:"";flex:1;height:1px;background:#e2e6eb}
+.related button{min-width:0;border-radius:10px;border:1px solid #e2e6eb;padding:5px 6px 7px;text-align:left}
 .related button[aria-pressed=true]{border-color:var(--ink);background:linear-gradient(var(--wash),white)}
 .related .cover{height:54px;margin:0 0 3px}
 .related small,.related .muted{font-size:11px}
@@ -80,6 +98,7 @@ img.loading{visibility:hidden}
 .visual[style]:has(img.loading)::after{inset:0;background:var(--preview) center/contain no-repeat;mix-blend-mode:multiply;animation:none}
 @keyframes shimmer{to{background-position:-170% 0}}
 @media(prefers-reduced-motion:reduce){
+  .faces .detail{transition:none}
   header{transition:none}
   .skeleton *,.placeholder,:is(.image,.cover,.visual,.zoom)::after{animation:none!important}
 }

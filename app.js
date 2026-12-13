@@ -205,11 +205,10 @@ function continuous(grid,items,markup){
 }
 function cards(results){
   albumGroups=null
-  activeBikes=results.sort((left,right)=>lastYear(right)-lastYear(left)||records[right][4]-records[left][4]||
-    Number(spinBikes.has(right))-Number(spinBikes.has(left))||coverOrder(left,right))
+  activeBikes=results.sort(yearOrder)
   continuous(main.querySelector('.cards'),activeBikes,(index,position)=>{
     const previous=activeBikes[position-1]
-    const newYear=position>0&&(records[previous][4]!==records[index][4]||lastYear(previous)!==lastYear(index))
+    const newYear=position>0&&modelYear(previous)!==modelYear(index)
     return cardMarkup(index,photo(index,true,true),newYear)
   })
 }

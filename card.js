@@ -23,6 +23,15 @@ function firstPhoto(index,src){
   return `<img data-photo="${index}" src="${src}" data-fallback="${escapeText(coverPath(index,records[index]))}">`
 }
 const lastYear=index=>records[index][9]||records[index][4]||0
+function modelYear(index){
+  const start=records[index][4]
+  const end=lastYear(index)
+  return start&&start!==end?`${start}–${end}`:String(end||'年款待核')
+}
+function yearOrder(left,right){
+  return lastYear(right)-lastYear(left)||records[right][4]-records[left][4]||
+    Number(spinBikes.has(right))-Number(spinBikes.has(left))||coverOrder(left,right)
+}
 const featuredRank=new Map(featured.map((index,rank)=>[index,featured.length-rank]))
 function coverOrder(left,right){
   return Number(!!records[right][6])-Number(!!records[left][6])||lastYear(right)-lastYear(left)||
@@ -50,7 +59,7 @@ function seriesMarkup(index,picture,count,year,alternates=[]){
 }
 function cardMarkup(index,picture,newYear){
   const [cat,brand,series,name,year,id,image,sport,kind,last]=records[index]
-  const years=last&&last!==year?`${year}–${last}`:year||'年款待核'
+  const years=modelYear(index)
   const short=name.replace(' - ',' ').replace('Shimano Dura-Ace','Dura-Ace')
   return `<article class="tone${cardTone(index)}${newYear?' new-year':''}"><button class="card" data-bike="${index}" aria-label="${escapeText(brand+' '+name+' '+years)}">
     <span class="mark">${badge(brand)}</span>

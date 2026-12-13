@@ -51,9 +51,11 @@ window.drawBike=function(container,index,photo,play,reset,failed){
   let frame=0
   let previous=0
   let disposed=false
+  const front=container.closest('.front')
   function schedule(){
-    if(!frame&&!disposed&&!document.hidden)frame=requestAnimationFrame(draw)
+    if(!frame&&!disposed&&!document.hidden&&!front?.inert)frame=requestAnimationFrame(draw)
   }
+  container.refreshView=schedule
   function draw(now){
     frame=0
     const delta=Math.min(.05,(now-previous)/1000)
@@ -103,6 +105,7 @@ window.drawBike=function(container,index,photo,play,reset,failed){
   rotate(!matchMedia('(prefers-reduced-motion: reduce)').matches)
   return ()=>{
     disposed=true
+    delete container.refreshView
     cancelAnimationFrame(frame)
     observer.disconnect()
     document.removeEventListener('visibilitychange',schedule)

@@ -101,7 +101,7 @@ function describe(index,spec){
 let viewerRequest
 let disposeViewer
 function loadViewer(priority){
-  if(!viewerRequest)viewerRequest=scriptFile('viewer.bundle.js?v=3d1',false,priority).catch(error=>{
+  if(!viewerRequest)viewerRequest=scriptFile('viewer.bundle.js?v=3d2',false,priority).catch(error=>{
     viewerRequest=null
     throw error
   })
@@ -244,28 +244,43 @@ function showZoom(index,openingTap){
 }
 let related=[]
 let relatedImages
+function revealBike(strip,index){
+  const chosen=strip.querySelector(`[data-related="${index}"]`)
+  if(!chosen)return
+  const top=chosen.offsetTop-32
+  if(top<strip.scrollTop||chosen.offsetTop+chosen.offsetHeight>strip.scrollTop+strip.clientHeight){
+    strip.scrollTop=Math.max(0,top)
+  }
+}
 function showSeries(index){
   relatedImages?.disconnect()
   related=[]
   const strip=dialog.querySelector('.related')
   if(!strip||!ranked)return
-  const [category,brand,series,,year]=records[index]
+  const [,brand,series]=records[index]
   if(!series)return
-  const distance=other=>Math.abs((records[other][4]||0)-(year||0))
-  const others=ranked.filter(other=>{
+  related=ranked.filter(other=>{
     const row=records[other]
-    return other!==index&&row[0]===category&&row[1]===brand&&row[2]===series
-  }).sort((first,second)=>distance(first)-distance(second)||records[second][4]-records[first][4])
-  if(!others.length)return
-  related=[index,...others]
+    return row[1]===brand&&row[2]===series
+  }).sort(yearOrder)
+  if(related.length<2)return
   strip.hidden=false
-  strip.innerHTML=related.map(other=>{
-    const row=records[other]
-    const years=row[9]&&row[9]!==row[4]?`${row[4]}–${row[9]}`:row[4]||'年款待核'
-    const name=row[3].toLowerCase().startsWith(series.toLowerCase()+' ')?row[3].slice(series.length+1):row[3]
-    return `<button data-related="${other}" aria-pressed="${other===index}" aria-label="${escapeText(row[3])} ${years}">
-      <span class="cover">${photo(other,true,true)}</span><small>${years}</small><strong>${escapeText(name)}</strong></button>`
+  const groups=new Map()
+  for(const other of related){
+    const years=modelYear(other)
+    if(!groups.has(years))groups.set(years,[])
+    groups.get(years).push(other)
+  }
+  strip.innerHTML=[...groups].map(([years,items])=>{
+    const buttons=items.map(other=>{
+      const fullName=records[other][3]
+      const name=fullName.toLowerCase().startsWith(series.toLowerCase()+' ')?fullName.slice(series.length+1):fullName
+      return `<button data-related="${other}" aria-pressed="${other===index}" aria-label="${escapeText(fullName)} ${years}">
+        <span class="cover">${photo(other,true,true)}</span><strong>${escapeText(name)}</strong></button>`
+    }).join('')
+    return `<div class="year-group"><h3>${years}</h3>${buttons}</div>`
   }).join('')
+  revealBike(strip,index)
   relatedImages=new IntersectionObserver(entries=>{
     for(const {target,isIntersecting} of entries){
       if(!isIntersecting||!target.isConnected||!target.dataset.src)continue
@@ -274,7 +289,7 @@ function showSeries(index){
       target.src=target.dataset.src
       delete target.dataset.src
     }
-  },{root:strip,rootMargin:canPreload()?'0px 110px':'0px'})
+  },{root:strip,rootMargin:canPreload()?'100px 0px':'0px'})
   for(const image of strip.querySelectorAll('img[data-src]'))relatedImages.observe(image)
   strip.onclick=event=>{
     const button=event.target.closest('[data-related]')
@@ -327,27 +342,51 @@ dialog.onkeydown=event=>{
   event.preventDefault()
   changeBike(event.key==='ArrowRight'?1:-1)
 }
-async function openBike(index,step=1){
+function cardHeader(index,label){
+  return `<div class="cardhead"><span class="mark">${badge(records[index][1])}</span>
+    <button class="flip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12a4 4 0 0 1 4 4M10 2 6 6l4 4M18 18H6a4 4 0 0 1-4-4m12 0 4 4-4 4"/></svg>${label}</button>
+    ${saveButton(index)}<button class="close" aria-label="关闭">×</button></div>`
+}
+function setupFlip(){
+  const faces=dialog.querySelector('.faces')
+  const front=faces.querySelector('.front')
+  const back=faces.querySelector('.back')
+  for(const button of faces.querySelectorAll('.flip')){
+    button.onclick=()=>{
+      const flipped=faces.classList.toggle('flipped')
+      front.inert=flipped
+      back.inert=!flipped
+      const active=flipped?back:front
+      active.querySelector('.flip').focus({preventScroll:true})
+      front.querySelector('.visual').refreshView?.()
+    }
+  }
+  for(const button of faces.querySelectorAll('.close'))button.onclick=()=>history.back()
+}
+function openBike(index,step=1){
   disposeViewer?.()
   disposeViewer=null
   const preview=document.querySelector(`img[data-photo="${index}"]:not(.loading)`)?.currentSrc
   const strip=related.includes(index)&&dialog.querySelector('.related')
-  const scrollLeft=strip?.scrollLeft
+  const scrollTop=strip?.scrollTop
   current=index
   const [cat,brand,series,name,year,id,image,sport,kind]=records[index]
   const hasViews=spinBikes.has(index)
   dialog.className=`tone${cardTone(index)}`
   dialog.setAttribute('aria-label',`${brand} ${name}`)
-  dialog.innerHTML=`<div class="detail">
-    <div class="cardhead"><span class="mark">${badge(brand)}</span>${saveButton(index)}<button class="close" aria-label="关闭">×</button></div>
+  const identity=`<div class="identity"><small>${types[cat]}　/　${modelYear(index)}</small><h2>${escapeText(name)}</h2></div>`
+  dialog.innerHTML=`<div class="faces">
+    <div class="detail front">${cardHeader(index,'配置')}
     <div class="cardbody">
     <div class="media"><div class="visual">${photo(index,false)}</div>
     ${hasViews?`<button data-turn aria-pressed="false" aria-label="查看 3D 模型">3D</button>
     <div class="turnbar" hidden><button type="button" aria-label="自动旋转">▶</button><button aria-label="重置视角">↺</button></div>`:''}
     <p class="muted"></p></div>
-    <div class="identity"><small>${types[cat]}　/　${year||'年款待核'}</small><h2>${escapeText(name)}</h2></div>
-    <section class="related" aria-label="同系列" hidden></section>
-    <section class="info" id="specs"><div class="placeholder" aria-busy="true"></div></section>${serial(index)}</div></div>`
+    ${identity}<section class="related" aria-label="同系列" hidden></section></div></div>
+    <div class="detail back" inert>${cardHeader(index,'正面')}
+    <div class="cardbody">${identity}
+    <section class="info" id="specs"><div class="placeholder" aria-busy="true"></div></section>${serial(index)}</div></div></div>`
+  setupFlip()
   if(!dialog.open)dialog.showModal()
   else dialog.querySelector('.close').focus({preventScroll:true})
   dialog.scrollTop=0
@@ -356,12 +395,9 @@ async function openBike(index,step=1){
     strip.querySelector('[aria-pressed=true]').ariaPressed='false'
     const chosen=strip.querySelector(`[data-related="${index}"]`)
     chosen.ariaPressed='true'
-    strip.scrollLeft=scrollLeft
-    if(chosen.offsetLeft<scrollLeft||chosen.offsetLeft+chosen.offsetWidth>scrollLeft+strip.clientWidth){
-      strip.scrollLeft=chosen.offsetLeft-(strip.clientWidth-chosen.offsetWidth)/2
-    }
+    strip.scrollTop=scrollTop
+    revealBike(strip,index)
   }else showSeries(index)
-  dialog.querySelector('.close').onclick=()=>history.back()
   const visual=dialog.querySelector('.visual')
   if(preview)visual.style.setProperty('--preview',`url("${preview}")`)
   const hint=dialog.querySelector('.media p')
@@ -371,10 +407,13 @@ async function openBike(index,step=1){
     history.pushState({...history.state,zoom:true},'')
     showZoom(index,event)
   }
+  loadConfiguration(index,visual,step)
+}
+async function loadConfiguration(index,visual,step){
   const body=dialog.querySelector('#specs')
   try{
     const spec=await getSpecs(index)
-    if(current!==index)return
+    if(!body.isConnected||current!==index)return
     body.innerHTML=describe(index,spec)
     const image=visual.querySelector('img')
     if(image)await image.decode().catch(()=>{})
@@ -386,7 +425,10 @@ async function openBike(index,step=1){
     },450)
   }catch{
     body.innerHTML='<button>参数加载失败，点此重试</button>'
-    body.querySelector('button').onclick=()=>openBike(index)
+    body.querySelector('button').onclick=()=>{
+      body.innerHTML='<div class="placeholder" aria-busy="true"></div>'
+      loadConfiguration(index,visual,step)
+    }
   }
 }
 dialog.onclose=()=>{
