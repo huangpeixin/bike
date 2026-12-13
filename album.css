@@ -85,6 +85,7 @@ dialog{height:min(90dvh,740px);background:transparent;border-radius:24px;padding
 .zoom.magnified:active{cursor:grabbing}
 img.loading{visibility:hidden}
 .image,.cover,.visual{position:relative}
+.image,.related .cover,.visual{container-type:size;overflow:clip}
 .skeleton .card,.skeleton .caption{background:#e7eaed}
 .skeleton .mark,.skeleton small,.skeleton strong,.skeleton .image,.placeholder,:is(.image,.cover,.visual,.zoom):has(img.loading)::after,.visual.waiting:after{background:linear-gradient(110deg,#d1d6dc 30%,#e3e6e9 48%,#d1d6dc 65%);background-size:240% 100%;animation:shimmer 1.6s linear infinite;border-radius:6px}
 .skeleton .image{width:100%;background-clip:content-box}

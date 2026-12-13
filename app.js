@@ -92,18 +92,24 @@ function photoSource(index,preview){
     original.startsWith('https://bikebook.bikeindex.org/')?`https://wsrv.nl/?url=${encodeURIComponent(original.slice(8))}&w=360&h=270&fit=inside&output=webp&q=73`:
     original.replace(/@\d+w$/,'@360w')
   if(preview)return {url:small,fallback:full}
+  if(!local.has(index)&&!bikeFrames.has(index)&&original.startsWith('https://bikebook.bikeindex.org/')){
+    return {url:`https://wsrv.nl/?url=${encodeURIComponent(original.slice(8))}&w=1800&we&output=webp&q=90`,fallback:original}
+  }
   return {url:full,fallback:local.has(index)?original:regional[row[5]]?.[3]||small}
 }
 function photo(index,lazy=true,preview=false){
   if(!records[index][6]) return '<span class="muted">暂无实车图</span>'
   if(preview&&lazy&&firstImages[index])return firstPhoto(index,firstImages[index])
   const {url,fallback}=photoSource(index,preview)
-  return `<img class="loading" decoding="async" ${preview?'':'fetchpriority="high"'} referrerpolicy="no-referrer" data-photo="${index}" data-fallback="${escapeText(fallback===url?'':fallback)}" ${lazy?'data-src':'src'}="${escapeText(url)}">`
+  return `<img class="loading" decoding="async" ${url.startsWith('https://wsrv.nl/')?'crossorigin="anonymous"':''} ${preview?'':'fetchpriority="high"'} referrerpolicy="no-referrer" data-photo="${index}" data-fallback="${escapeText(fallback===url?'':fallback)}" ${lazy?'data-src':'src'}="${escapeText(url)}">`
+}
+for(const image of document.querySelectorAll('[data-first] img[data-photo]')){
+  if(image.complete)revealPhoto(image)
 }
 document.addEventListener('load',event=>{
   const image=event.target
   if(image.tagName==='IMG'&&image.classList.contains('loading')){
-    image.decode().catch(()=>{}).then(()=>image.classList.remove('loading'))
+    revealPhoto(image)
   }
   if(loadingImages.delete(event.target))drainImages()
 },true)
@@ -111,6 +117,7 @@ document.addEventListener('error',event=>{
   if(event.target.tagName==='IMG'){
     if(!event.target.isConnected)return
     if(event.target.dataset.fallback){
+      event.target.removeAttribute('crossorigin')
       event.target.src=event.target.dataset.fallback
       delete event.target.dataset.fallback
       return

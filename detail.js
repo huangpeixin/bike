@@ -46,6 +46,7 @@ function warmBike(index,{specs=true,preview=true}={}){
   const {url}=photoSource(index,preview)
   if(warmed.has(url))return
   const image=new Image()
+  if(url.startsWith('https://wsrv.nl/'))image.crossOrigin='anonymous'
   image.fetchPriority='low'
   image.referrerPolicy='no-referrer'
   image.onerror=()=>warmed.delete(url)

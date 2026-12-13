@@ -20,7 +20,7 @@ function saveButton(index){
   return `<button class="save" data-save="${index}" aria-label="${label}" title="${label}" aria-pressed="${active}">${heart}</button>`
 }
 function firstPhoto(index,src){
-  return `<img data-photo="${index}" src="${src}" data-fallback="${escapeText(coverPath(index,records[index]))}">`
+  return `<img class="loading" data-photo="${index}" src="${src}" data-fallback="${escapeText(coverPath(index,records[index]))}">`
 }
 const lastYear=index=>records[index][9]||records[index][4]||0
 function modelYear(index){

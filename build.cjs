@@ -49,7 +49,7 @@ async function build(){
     firstSeries:JSON.stringify(firstSeries),
     types:['全部','公路','山地','砾石','通勤','电助力','折叠','BMX','儿童','货运','旅行','其他'].map((name,index)=>`<button aria-pressed="${!index}" data-cat="${index?index-1:''}">${name}</button>`).join(''),
     styles:compact(['style.css','album.css'],'css'),
-    scripts:compact(['picks.js','assets.js','card.js','app.js','detail.js'],'js'),
+    scripts:compact(['picks.js','assets.js','card.js','framing.js','app.js','detail.js'],'js'),
     firstCards:JSON.stringify(firstCards).replace(/</g,'\\u003c'),
     articles:articles.join(''),
     allYears:JSON.stringify([...years].sort((left,right)=>right-left))
