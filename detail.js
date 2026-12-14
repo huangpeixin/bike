@@ -247,7 +247,8 @@ const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
 function translateCard(axis,distance){
   return `translate${axis}(${distance}px)`
 }
-function changeBike(direction,axis='Y',drag=0){
+const cardGap=8
+function changeBike(direction,axis='Y',drag=0,preview){
   if(dialog.querySelector('.zoom')||dialog.classList.contains('comparison'))return
   const position=activeBikes.indexOf(current)
   if(position<0)return
@@ -260,10 +261,10 @@ function changeBike(direction,axis='Y',drag=0){
   const grid=main.querySelector('.cards')
   if(offset>=grid.querySelectorAll('article').length)appendCards()
   history.replaceState({bike:next},'')
-  openBike(next,direction)
+  openBike(next,direction,preview)
   if(!reduceMotion.matches){
     const incoming=dialog.querySelector('.faces')
-    const travel=direction*(axis==='Y'?incoming.offsetHeight:incoming.offsetWidth)
+    const travel=direction*(axis==='Y'?incoming.offsetHeight+cardGap:incoming.offsetWidth)
     const timing={duration:260,easing:'cubic-bezier(.2,.72,.23,1)',fill:'both'}
     previous.inert=true
     previous.classList.add('outgoing')
@@ -279,6 +280,32 @@ function changeBike(direction,axis='Y',drag=0){
   if(rect.top<0||rect.bottom>innerHeight-54)window.scrollBy(0,rect.top-(innerHeight-rect.height)/2)
 }
 let gesture
+function dragCards(delta){
+  const {faces,position}=gesture
+  const direction=-Math.sign(delta)
+  const index=direction&&position>=0?activeBikes[position+direction]:undefined
+  if(direction!==gesture.direction){
+    gesture.preview?.remove()
+    gesture.preview=null
+    gesture.direction=direction
+    if(index!==undefined){
+      const flipped=faces.classList.contains('flipped')
+      const preview=createBikeCard(index,flipped)
+      preview.inert=true
+      preview.classList.add('outgoing',`tone${cardTone(index)}`)
+      dialog.append(preview)
+      gesture.preview=preview
+      gesture.travel=direction*(faces.offsetHeight+cardGap)
+      if(flipped)getSpecs(index).then(spec=>{
+        if(preview.isConnected&&preview.inert)preview.querySelector('.info').innerHTML=describe(index,spec)
+      }).catch(()=>{})
+    }
+  }
+  const {preview,travel}=gesture
+  gesture.drag=preview?-direction*Math.min(Math.abs(delta),Math.abs(travel)):16*Math.tanh(delta/16)
+  faces.style.transform=gesture.drag?translateCard('Y',gesture.drag):''
+  if(preview)preview.style.transform=translateCard('Y',travel+gesture.drag)
+}
 function finishTilt(faces){
   faces.classList.remove('dragging')
   faces.style.removeProperty('--tilt')
@@ -286,9 +313,14 @@ function finishTilt(faces){
 function cancelSwipe(){
   if(gesture?.axis==='X')finishTilt(gesture.faces)
   else if(gesture?.drag){
-    const {faces,axis,drag}=gesture
+    const {faces,axis,drag,preview,travel}=gesture
     faces.style.transform=''
-    faces.animate([{transform:translateCard(axis,drag)},{transform:'none'}],{duration:160,easing:'ease-out'})
+    const timing={duration:160,easing:'ease-out'}
+    faces.animate([{transform:translateCard(axis,drag)},{transform:'none'}],timing)
+    if(preview){
+      preview.style.transform=translateCard(axis,travel)
+      preview.animate([{transform:translateCard(axis,travel+drag)},{transform:preview.style.transform}],timing).onfinish=()=>preview.remove()
+    }
   }
   gesture=null
 }
@@ -301,6 +333,8 @@ dialog.ontouchstart=event=>{
   dialog.querySelector('.zoom')?.beginTouch(event)
   const faces=event.target.closest('.faces:not(.outgoing)')
   if(!faces||event.touches.length!==1||event.target.closest('.turning,.turnbar,button:not(.flip-title),.zoom,a'))return
+  for(const animation of faces.getAnimations())animation.finish()
+  dialog.querySelectorAll('.outgoing').forEach(card=>card.remove())
   const body=event.target.closest('.cardbody')
   gesture={faces,start:event.touches[0],top:!body||body.scrollTop<=1,bottom:!body||body.scrollTop+body.clientHeight>=body.scrollHeight-1,drag:0}
 }
@@ -311,6 +345,7 @@ dialog.ontouchmove=event=>{
   if(!gesture.axis){
     if(Math.max(Math.abs(horizontal),Math.abs(vertical))<6)return
     gesture.axis=Math.abs(vertical)>=Math.abs(horizontal)?'Y':'X'
+    if(gesture.axis==='Y')gesture.position=activeBikes.indexOf(current)
     if(gesture.axis==='Y'&&!(vertical<0?gesture.bottom:gesture.top))return cancelSwipe()
   }
   if(event.cancelable)event.preventDefault()
@@ -325,15 +360,12 @@ dialog.ontouchmove=event=>{
     faces.style.setProperty('--tilt',`${65*Math.tanh(delta/150)}deg`)
     return
   }
-  const neighbor=activeBikes.indexOf(current)-Math.sign(delta)
-  const limit=activeBikes[neighbor]===undefined?16:90
-  gesture.drag=limit*Math.tanh(delta/limit)
-  gesture.faces.style.transform=translateCard(gesture.axis,gesture.drag)
+  dragCards(delta)
 }
 dialog.ontouchend=event=>{
   dialog.querySelector('.zoom')?.endTouch(event)
   if(!gesture||event.touches.length)return
-  const {faces,axis,distance=0,drag}=gesture
+  const {faces,axis,distance=0,drag,preview}=gesture
   if(!axis)return cancelSwipe()
   if(event.cancelable)event.preventDefault()
   if(Math.abs(distance)<48)return cancelSwipe()
@@ -347,7 +379,7 @@ dialog.ontouchend=event=>{
   const position=activeBikes.indexOf(current)
   if(position<0||activeBikes[position+direction]===undefined)return cancelSwipe()
   gesture=null
-  changeBike(direction,axis,drag)
+  changeBike(direction,axis,drag,preview)
 }
 dialog.ontouchcancel=cancelSwipe
 dialog.onkeydown=event=>{
@@ -386,31 +418,42 @@ function setupFlip(){
   }
   for(const button of faces.querySelectorAll('.close'))button.onclick=()=>history.back()
 }
-function openBike(index,step=1){
-  disposeViewer?.()
-  disposeViewer=null
-  const flipped=dialog.open&&dialog.querySelector('.faces.flipped:not(.outgoing)')
-  current=index
-  const [cat,brand,series,name,year,id,image,sport,kind]=records[index]
+function createBikeCard(index,flipped){
+  const [,brand,series,name]=records[index]
   const hasViews=spinBikes.has(index)
-  dialog.className=`tone${cardTone(index)}`
-  dialog.setAttribute('aria-label',`${brand} ${name}`)
   const identity=action=>`<div class="identity"><h2><button class="flip-title" aria-label="${escapeText(name)}，${action}">${escapeText(name)}</button></h2></div>`
   const explore=series&&(!filters.series||filters.line||filters.year||filters.query)&&ranked?.some(other=>other!==index&&records[other][1]===brand&&records[other][2]===series)
-  dialog.innerHTML=`<div class="faces">
-    <div class="detail front">${cardHeader(index,'配置')}
+  const faces=document.createElement('div')
+  faces.className=flipped?'faces flipped':'faces'
+  faces.innerHTML=`<div class="detail front" ${flipped?'inert':''}>${cardHeader(index,'配置')}
     <div class="cardbody">
     <div class="media"><div class="visual">${photo(index,false)}</div>
     ${hasViews?`<button data-turn aria-pressed="false" aria-label="查看 3D 模型">3D</button>
     <div class="turnbar" hidden><button type="button" aria-label="自动旋转">▶</button><button aria-label="重置视角">↺</button></div>`:''}
     <p class="muted"></p></div>
     ${identity('查看配置')}${explore?'<div class="cardfoot"><button data-all-series>完整系列 ›</button></div>':''}</div></div>
-    <div class="detail back" inert>${cardHeader(index,'正面')}
+    <div class="detail back" ${flipped?'':'inert'}>${cardHeader(index,'正面')}
     <div class="cardbody">${identity('查看正面')}
-    <section class="info" id="specs"><div class="placeholder" aria-busy="true"></div></section>
-    <button class="return-front">返回正面</button></div></div></div>`
+    <section class="info"><div class="placeholder" aria-busy="true"></div></section>
+    <button class="return-front">返回正面</button></div></div>`
+  return faces
+}
+function openBike(index,step=1,preview){
+  disposeViewer?.()
+  disposeViewer=null
+  const flipped=dialog.open&&dialog.querySelector('.faces.flipped:not(.outgoing)')
+  current=index
+  const [,brand,,name]=records[index]
+  const hasViews=spinBikes.has(index)
+  dialog.className=`tone${cardTone(index)}`
+  dialog.setAttribute('aria-label',`${brand} ${name}`)
+  const faces=preview||createBikeCard(index,flipped)
+  faces.inert=false
+  faces.classList.remove('outgoing')
+  faces.style.transform=''
+  faces.querySelector('.info').id='specs'
+  dialog.replaceChildren(faces)
   setupFlip()
-  if(flipped)dialog.querySelector('.front .flip').click()
   if(!dialog.open)dialog.showModal()
   else dialog.querySelector('.detail:not([inert]) .close').focus({preventScroll:true})
   dialog.scrollTop=0
@@ -448,6 +491,7 @@ async function loadConfiguration(index,visual,step){
 }
 dialog.onclose=()=>{
   if(dialog.open)return
+  gesture=null
   disposeViewer?.()
   disposeViewer=null
   current=null
