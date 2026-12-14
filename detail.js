@@ -361,8 +361,6 @@ dialog.ontouchstart=event=>{
   dialog.querySelector('.zoom')?.beginTouch(event)
   const faces=event.target.closest('.faces:not(.outgoing)')
   if(!faces||event.touches.length!==1||event.target.closest('.turning,.turnbar,button:not(.flip-title),.zoom,a'))return
-  for(const animation of faces.getAnimations())animation.finish()
-  dialog.querySelectorAll('.outgoing').forEach(card=>card.remove())
   const body=event.target.closest('.cardbody')
   gesture={faces,start:event.touches[0],time:event.timeStamp,distance:0,velocity:0,top:!body||body.scrollTop<=1,bottom:!body||body.scrollTop+body.clientHeight>=body.scrollHeight-1,drag:0}
 }
@@ -373,9 +371,20 @@ dialog.ontouchmove=event=>{
   if(!gesture.axis){
     if(Math.max(Math.abs(horizontal),Math.abs(vertical))<6)return
     gesture.axis=Math.abs(vertical)>=Math.abs(horizontal)?'Y':'X'
-    if(gesture.axis==='Y')gesture.position=activeBikes.indexOf(current)
-    else gesture.width=gesture.faces.offsetWidth
+    const {faces}=gesture
     if(gesture.axis==='Y'&&!(vertical<0?gesture.bottom:gesture.top))return cancelSwipe()
+    if(gesture.axis==='Y'){
+      gesture.position=activeBikes.indexOf(current)
+      const moving=faces.getAnimations()
+      gesture.offset=moving.length?new DOMMatrixReadOnly(getComputedStyle(faces).transform).m42:0
+      for(const animation of moving)animation.cancel()
+      dialog.querySelectorAll('.outgoing').forEach(card=>card.remove())
+    }else{
+      gesture.width=faces.offsetWidth
+      const active=faces.querySelector('.detail:not([inert])')
+      const matrix=new DOMMatrixReadOnly(getComputedStyle(active).transform)
+      gesture.startAngle=Math.atan2(-matrix.m13,matrix.m11)*180/Math.PI
+    }
   }
   if(event.cancelable)event.preventDefault()
   const delta=gesture.axis==='Y'?vertical:horizontal
@@ -388,15 +397,15 @@ dialog.ontouchmove=event=>{
   if(reduceMotion.matches)return
   if(gesture.axis==='X'){
     const {faces,width}=gesture
-    faces.classList.toggle('reverse',(delta>0)!==faces.classList.contains('flipped'))
+    const angle=Math.max(-165,Math.min(165,gesture.startAngle+165*Math.tanh(delta/(width*.73))))
+    faces.classList.toggle('reverse',(angle>0)!==faces.classList.contains('flipped'))
     faces.classList.add('dragging')
-    const angle=165*Math.tanh(delta/(width*.73))
     gesture.angle=angle
     faces.style.setProperty('--tilt',`${angle}deg`)
     faces.style.setProperty('--depth',`${-width*.51*Math.abs(Math.sin(angle*Math.PI/180))}px`)
     return
   }
-  dragCards(delta)
+  dragCards(delta+gesture.offset)
 }
 dialog.ontouchend=event=>{
   dialog.querySelector('.zoom')?.endTouch(event)
@@ -413,6 +422,7 @@ dialog.ontouchend=event=>{
     return
   }
   const direction=-Math.sign(distance)
+  if(preview&&direction!==gesture.direction)return cancelSwipe()
   const position=activeBikes.indexOf(current)
   if(position<0||activeBikes[position+direction]===undefined)return cancelSwipe()
   gesture=null
