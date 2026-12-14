@@ -46,7 +46,7 @@ function badge(brand){
 }
 function saveButton(index){
   const active=garage.has(records[index][5])
-  const label=active?'从车库移除':'加入车库'
+  const label=active?'取消喜欢':'喜欢'
   return `<button class="save" data-save="${index}" aria-label="${label}" title="${label}" aria-pressed="${active}">${heart}</button>`
 }
 function firstPhoto(index,src){

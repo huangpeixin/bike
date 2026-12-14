@@ -320,7 +320,7 @@ function renderHeader(){
   brandButton.ariaLabel='品牌'
   if(brand&&!brandButton.hidden)brandOverview(brand)
   pageTitle.hidden=mode!=='detail'||!saved&&!series
-  pageTitle.innerHTML=`<strong>${escapeText(saved?'我的车库':series)}</strong>`
+  pageTitle.innerHTML=`<strong>${escapeText(saved?'喜欢的车':series)}</strong>`
   refine.hidden=!!picker
   search.form.hidden=mode!=='search'
   search.placeholder=picker?'查找品牌':'品牌、系列或型号'
@@ -406,7 +406,7 @@ function renderRoute(reset){
   updateFacets(lines?.get(filters.line)||result.ids)
   const ids=result.ids.filter(index=>matchesFacets(index,filters))
   if(picker)return directory(ids)
-  const empty=saved&&!garage.size?'车库还没有收藏':'没有匹配的车型'
+  const empty=saved&&!garage.size?'还没有喜欢的车':'没有匹配的车型'
   main.innerHTML=`<section class="wrap"><div class="cards"></div><div class="empty" ${ids.length?'hidden':''}>${empty}<br><a href="#home">查看全部</a></div></section>`
   if(!ids.length&&brand&&series){
     const full=linkTo({cat:'',year:'',material:'',power:'',use:'',query:'',line:''})
