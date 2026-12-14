@@ -264,6 +264,7 @@ const findButton=document.querySelector('#find')
 const pageTitle=document.querySelector('#page-title')
 let filters={}
 let ranked
+let albumFailed=false
 let filterDirectory
 function linkTo(change){
   const params=new URLSearchParams()
@@ -384,6 +385,9 @@ function renderRoute(reset){
     if(route==='#home'){
       if(!initial)main.innerHTML='<section class="wrap"><div class="cards"></div></section>'
       album()
+      if(albumFailed)showAlbumRetry()
+    }else if(albumFailed){
+      showAlbumRetry()
     }else{
       activeBikes=[]
       main.innerHTML=`<section class="wrap cards skeleton pending" aria-busy="true">${'<article><div class="card"><span class="mark"></span><span class="image"></span><span class="caption"><strong></strong><small>&nbsp;</small></span></div></article>'.repeat(16)}</section>`
@@ -514,13 +518,50 @@ function restoreBike(){
   openBike(state.bike)
   if(state.zoom)showZoom(state.bike)
 }
+function showAlbumRetry(){
+  const retry=document.createElement('button')
+  retry.className='album-retry'
+  retry.textContent='图册未加载完整，点此重试'
+  retry.onclick=()=>{
+    albumFailed=false
+    retry.remove()
+    if(route!=='#home')render(false)
+    completeAlbum()
+  }
+  main.prepend(retry)
+}
+async function loadAlbum(){
+  if(!window.DecompressionStream){
+    await Promise.all([scriptFile('catalog.js',true),scriptFile('china.js?v=8',true),scriptFile('archive.js?v=1',true),scriptFile('groups.js?v=2',true).catch(()=>{})])
+    prepareCatalog(bikes,domesticSpecs)
+    return {rows:bikes,domestic:domesticSpecs,names:domesticAliases}
+  }
+  for(let attempt=0;attempt<2;attempt++){
+    const controller=new AbortController()
+    const timeout=setTimeout(()=>controller.abort(),15000)
+    try{
+      const response=await fetch(attempt?`${catalogURL}&retry=${Date.now()}`:catalogURL,{signal:controller.signal})
+      if(!response.ok||!response.body)throw Error(`图册请求失败 ${response.status}`)
+      const stream=response.body.pipeThrough(new DecompressionStream('gzip'))
+      const data=await new Response(stream).json()
+      const codes=atob(data.codes)
+      if(data.rows.length!==attributes.length||codes.length!==attributes.length)throw Error('图册数据不完整')
+      groupNames=data.groups
+      groupCodes=codes
+      return data
+    }catch(error){
+      if(attempt)throw error
+    }finally{
+      clearTimeout(timeout)
+    }
+  }
+}
 async function completeAlbum(){
   try{
-    await Promise.all([scriptFile('catalog.js',true),scriptFile('china.js?v=8',true),scriptFile('archive.js?v=1',true),scriptFile('groups.js?v=2',true).catch(()=>{})])
-    records=bikes
-    regional=domesticSpecs
-    Object.assign(aliases,domesticAliases)
-    prepareCatalog(records,regional)
+    const {rows,domestic,names}=await loadAlbum()
+    records=rows
+    regional=domestic
+    Object.assign(aliases,names)
     ranked=popular(records.map((row,index)=>index))
     setTimeout(prepareSearch,100)
     const groups=route==='#home'&&groupSeries(ranked)
@@ -530,9 +571,11 @@ async function completeAlbum(){
       observer.observe(main.querySelector('.cards').lastElementChild)
     }else render(false)
     if(!dialog.open)restoreBike()
-  }catch{
-    main.innerHTML='<p class="empty"><button>图册加载失败，点此重试</button></p>'
-    main.querySelector('button').onclick=()=>location.reload()
+  }catch(error){
+    console.error('图册加载失败',error)
+    albumFailed=true
+    main.querySelector('.pending')?.remove()
+    showAlbumRetry()
   }
 }
 render()

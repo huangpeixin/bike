@@ -1,7 +1,8 @@
 const fs=require('node:fs')
 const vm=require('node:vm')
 const sharp=require('sharp')
-const {gunzipSync}=require('node:zlib')
+const {gunzipSync,gzipSync}=require('node:zlib')
+const {createHash}=require('node:crypto')
 const {transformSync,buildSync}=require('esbuild')
 process.chdir(__dirname)
 const read=file=>fs.readFileSync(file,'utf8')
@@ -55,7 +56,7 @@ function buildAttributes(rows,domestic){
   }).join('')
   if(groups.length>256)throw Error('套件索引已超出单字节容量')
   fs.writeFileSync('groups.js',`groupNames=${JSON.stringify(groups)}\ngroupCodes=atob('${codes.toString('base64')}')\n`)
-  return attributes
+  return {attributes,groups,codes:codes.toString('base64')}
 }
 function popularityIndex(rows,keyFor){
   const families=new Map(rows.map((row,index)=>[keyFor(row),index]))
@@ -76,13 +77,13 @@ function popularityIndex(rows,keyFor){
 async function build(){
   buildSync({absWorkingDir:__dirname,entryPoints:['viewer.js'],outfile:'viewer.bundle.js',bundle:true,minify:true,target:'es2022',nodePaths:require.resolve.paths('three')})
   const data=join(['picks.js','assets.js','catalog.js','china.js','archive.js','card.js'])
-  const [rows,firstSeries,heart,render,coverPath,thumbnailSource,domestic,heatOrder]=vm.runInNewContext(`${data}
+  const [rows,firstSeries,heart,render,coverPath,thumbnailSource,domestic,heatOrder,names]=vm.runInNewContext(`${data}
     const records=bikes,garage=new Set()
     extraCovers.forEach(index=>thumbnails.add(index))
     prepareCatalog(records,domesticSpecs)
     const heatOrder=popularityIndex(records,familyKey)
     const groups=groupSeries(popular(bikes.keys())).slice(0,36)
-    ;[bikes,groups.map(items=>[items[0],items.length,seriesYear(items)]),heart,(index,src,count,year)=>seriesMarkup(index,firstPhoto(index,src),count,year),coverPath,thumbnailSource,domesticSpecs,heatOrder]`,{popularityIndex})
+    ;[bikes,groups.map(items=>[items[0],items.length,seriesYear(items)]),heart,(index,src,count,year)=>seriesMarkup(index,firstPhoto(index,src),count,year),coverPath,thumbnailSource,domesticSpecs,heatOrder,domesticAliases]`,{popularityIndex})
   await buildThumbnails(rows,thumbnailSource)
   const ids=firstSeries.map(([index])=>index)
   const firstCards=Object.fromEntries(ids.map(index=>[index,rows[index]]))
@@ -95,14 +96,18 @@ async function build(){
   for(const row of rows){
     if(row[4])for(let year=row[4];year<=(row[9]||row[4]);year++)years.add(year)
   }
+  const {attributes,groups,codes}=buildAttributes(rows,domestic)
+  const catalog=gzipSync(JSON.stringify({rows,domestic,names,groups,codes}))
+  fs.writeFileSync('album.bin',catalog)
   const values={
+    catalogVersion:createHash('sha256').update(catalog).digest('hex').slice(0,12),
     heart,
     extraSmall:JSON.stringify(fs.readdirSync('small').filter(name=>/^\d+\.webp$/.test(name)).map(name=>parseInt(name,10)).filter(index=>rows[index]&&!thumbnailSource(index,rows[index]))),
     firstSeries:JSON.stringify(firstSeries),
     heatOrder:JSON.stringify(heatOrder),
     types:['全部','公路','山地','砾石','通勤','电助力','折叠','BMX','儿童','货运','旅行','其他'].map((name,index)=>`<button aria-pressed="${!index}" data-cat="${index?index-1:''}">${name}</button>`).join(''),
     styles:compact(['style.css','album.css'],'css'),
-    attributes:buildAttributes(rows,domestic),
+    attributes,
     scripts:compact(['picks.js','assets.js','card.js','framing.js','discovery.js','app.js','detail.js'],'js'),
     firstCards:JSON.stringify(firstCards).replace(/</g,'\\u003c'),
     articles:articles.join(''),

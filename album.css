@@ -1,6 +1,7 @@
 body{--paper:#15243a;--foil:#1855bc;--cloth:#fff;--sub:#56667a;background:var(--cloth);color:var(--paper)}
 main{padding:12px 0 36px}
 .filtered [data-first]{display:none}
+.album-retry{display:block;margin:auto;min-height:44px;color:var(--foil);font-size:14px}
 header{position:sticky;top:0;background:var(--cloth);color:var(--paper);z-index:4;transition:transform .18s}
 header.away:not(:has(:focus-visible)){transform:translateY(-101%)}
 header .wrap{gap:0;padding:4px 0 0;border-bottom:1px solid #e7ebf0}
