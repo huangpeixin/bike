@@ -150,6 +150,12 @@ document.addEventListener('error',event=>{
       }
     }
     const message=document.createElement('span')
+    if(event.target.nextElementSibling?.classList.contains('still')){
+      event.target.nextElementSibling.dataset.photo=event.target.dataset.photo
+      event.target.nextElementSibling.classList.remove('still')
+      event.target.remove()
+      return
+    }
     message.className='muted'
     const retry=event.target.closest('.visual')
     message.textContent=event.target.classList.contains('badge')?event.target.alt:retry?'实车图加载失败，点此重试':'实车图加载失败'

@@ -50,7 +50,14 @@ function warmBike(index,{specs=true,preview=true}={}){
   if(url.startsWith('https://wsrv.nl/'))image.crossOrigin='anonymous'
   image.fetchPriority='low'
   image.referrerPolicy='no-referrer'
-  image.onerror=()=>{if(warmed.get(key)===image)warmed.delete(key)}
+  image.onerror=()=>{
+    if(warmed.get(key)!==image)return
+    if(image.dataset.fallback){
+      image.removeAttribute('crossorigin')
+      image.src=image.dataset.fallback
+      delete image.dataset.fallback
+    }else warmed.delete(key)
+  }
   image.src=url
   warmed.set(key,image)
   if(warmed.size>4)warmed.delete(warmed.keys().next().value)
@@ -58,11 +65,12 @@ function warmBike(index,{specs=true,preview=true}={}){
     image.dataset.photo=index
     image.dataset.fallback=fallback===url?'':fallback
     image.className='loading'
-    image.decode().then(()=>{
+    image.onload=async()=>{
+      await image.decode().catch(()=>{})
       if(warmed.get(key)!==image)return
       frameBike(image)
       image.classList.remove('loading')
-    }).catch(()=>{})
+    }
   }
 }
 let intentTimer
@@ -259,7 +267,7 @@ function translateCard(axis,distance){
   return `translate${axis}(${distance}px)`
 }
 const cardGap=8
-function changeBike(direction,axis='Y',drag=0,preview){
+function changeBike(direction,axis='Y',drag=0,preview,speed=0){
   if(dialog.querySelector('.zoom')||dialog.classList.contains('comparison'))return
   const position=activeBikes.indexOf(current)
   if(position<0)return
@@ -276,7 +284,10 @@ function changeBike(direction,axis='Y',drag=0,preview){
   if(!reduceMotion.matches){
     const incoming=dialog.querySelector('.faces')
     const travel=direction*(axis==='Y'?incoming.offsetHeight+cardGap:incoming.offsetWidth)
-    const timing={duration:260,easing:'cubic-bezier(.2,.72,.23,1)',fill:'both'}
+    const remaining=Math.max(0,Math.abs(travel)-Math.abs(drag))
+    const duration=Math.round(Math.max(125,Math.min(310,110+remaining*.44)-Math.min(70,speed*35)))
+    const slope=Math.min(.72,.24*speed*duration/Math.max(remaining,1))
+    const timing={duration,easing:`cubic-bezier(.24,${slope},.24,1)`,fill:'both'}
     previous.inert=true
     previous.classList.add('outgoing')
     previous.querySelector('#specs').removeAttribute('id')
@@ -317,12 +328,18 @@ function dragCards(delta){
   faces.style.transform=gesture.drag?translateCard('Y',gesture.drag):''
   if(preview)preview.style.transform=translateCard('Y',travel+gesture.drag)
 }
-function finishTilt(faces){
+function finishTilt(faces,commit=false){
+  const progress=Math.abs(gesture.angle||0)/180
+  const speed=Math.abs(gesture.velocity||0)
+  const duration=commit?Math.max(135,325-210*progress-Math.min(65,speed*40)):150+progress*180
+  faces.style.setProperty('--duration',`${duration}ms`)
+  faces.style.setProperty('--ease',commit?'cubic-bezier(.22,.32,.22,1)':'cubic-bezier(.2,.65,.25,1)')
   faces.classList.remove('dragging')
   faces.style.removeProperty('--tilt')
+  faces.style.removeProperty('--depth')
 }
 function cancelSwipe(){
-  if(gesture?.axis==='X')finishTilt(gesture.faces)
+  if(gesture?.axis==='X'&&gesture.angle!==undefined)finishTilt(gesture.faces)
   else if(gesture?.drag){
     const {faces,axis,drag,preview,travel}=gesture
     faces.style.transform=''
@@ -347,7 +364,7 @@ dialog.ontouchstart=event=>{
   for(const animation of faces.getAnimations())animation.finish()
   dialog.querySelectorAll('.outgoing').forEach(card=>card.remove())
   const body=event.target.closest('.cardbody')
-  gesture={faces,start:event.touches[0],top:!body||body.scrollTop<=1,bottom:!body||body.scrollTop+body.clientHeight>=body.scrollHeight-1,drag:0}
+  gesture={faces,start:event.touches[0],time:event.timeStamp,distance:0,velocity:0,top:!body||body.scrollTop<=1,bottom:!body||body.scrollTop+body.clientHeight>=body.scrollHeight-1,drag:0}
 }
 dialog.ontouchmove=event=>{
   if(!gesture)return dialog.querySelector('.zoom')?.moveTouch(event)
@@ -357,18 +374,26 @@ dialog.ontouchmove=event=>{
     if(Math.max(Math.abs(horizontal),Math.abs(vertical))<6)return
     gesture.axis=Math.abs(vertical)>=Math.abs(horizontal)?'Y':'X'
     if(gesture.axis==='Y')gesture.position=activeBikes.indexOf(current)
+    else gesture.width=gesture.faces.offsetWidth
     if(gesture.axis==='Y'&&!(vertical<0?gesture.bottom:gesture.top))return cancelSwipe()
   }
   if(event.cancelable)event.preventDefault()
   const delta=gesture.axis==='Y'?vertical:horizontal
   if(gesture.axis==='Y'&&!(delta<0?gesture.bottom:gesture.top))return cancelSwipe()
+  const elapsed=event.timeStamp-gesture.time
+  const velocity=(delta-gesture.distance)/Math.max(8,elapsed)
+  gesture.velocity=elapsed>90?0:gesture.velocity*.35+velocity*.65
+  gesture.time=event.timeStamp
   gesture.distance=delta
   if(reduceMotion.matches)return
   if(gesture.axis==='X'){
-    const {faces}=gesture
+    const {faces,width}=gesture
     faces.classList.toggle('reverse',(delta>0)!==faces.classList.contains('flipped'))
     faces.classList.add('dragging')
-    faces.style.setProperty('--tilt',`${65*Math.tanh(delta/150)}deg`)
+    const angle=165*Math.tanh(delta/(width*.73))
+    gesture.angle=angle
+    faces.style.setProperty('--tilt',`${angle}deg`)
+    faces.style.setProperty('--depth',`${-width*.51*Math.abs(Math.sin(angle*Math.PI/180))}px`)
     return
   }
   dragCards(delta)
@@ -379,10 +404,11 @@ dialog.ontouchend=event=>{
   const {faces,axis,distance=0,drag,preview}=gesture
   if(!axis)return cancelSwipe()
   if(event.cancelable)event.preventDefault()
-  if(Math.abs(distance)<48)return cancelSwipe()
+  const speed=event.timeStamp-gesture.time<90?gesture.velocity*Math.sign(distance):0
+  if(Math.abs(distance)<48&&!(Math.abs(distance)>=34&&speed>.65))return cancelSwipe()
   if(axis==='X'){
+    if(!reduceMotion.matches)finishTilt(faces,true)
     gesture=null
-    finishTilt(faces)
     faces.querySelector('.detail:not([inert]) .flip').click()
     return
   }
@@ -390,7 +416,7 @@ dialog.ontouchend=event=>{
   const position=activeBikes.indexOf(current)
   if(position<0||activeBikes[position+direction]===undefined)return cancelSwipe()
   gesture=null
-  changeBike(direction,axis,drag,preview)
+  changeBike(direction,axis,drag,preview,Math.max(0,speed))
 }
 dialog.ontouchcancel=cancelSwipe
 dialog.onkeydown=event=>{
@@ -414,6 +440,11 @@ function cardHeader(index,label){
 }
 function setupFlip(){
   const faces=dialog.querySelector('.faces')
+  faces.ontransitionend=event=>{
+    if(!event.target.matches('.detail'))return
+    faces.style.removeProperty('--duration')
+    faces.style.removeProperty('--ease')
+  }
   const front=faces.querySelector('.front')
   const back=faces.querySelector('.back')
   for(const button of faces.querySelectorAll('.flip,.flip-title,.return-front')){
@@ -451,9 +482,23 @@ function createBikeCard(index,flipped){
   if(ready){
     warmed.delete(index)
     ready.onerror=null
+    ready.onload=null
     ready.fetchPriority='high'
     faces.querySelector('.visual').append(ready)
     if(ready.complete&&ready.classList.contains('loading'))revealPhoto(ready)
+  }
+  const loading=faces.querySelector('.visual img.loading')
+  if(loading){
+    const thumb=main.querySelector(`[data-bike="${index}"] img[data-photo="${index}"]:not(.loading)`)
+    if(thumb?.naturalWidth&&thumb.src!==loading.src){
+      const still=thumb.cloneNode()
+      still.className='still'
+      still.removeAttribute('data-photo')
+      still.removeAttribute('data-fallback')
+      still.loading='eager'
+      still.alt=''
+      loading.after(still)
+    }
   }
   return faces
 }

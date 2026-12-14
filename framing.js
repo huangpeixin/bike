@@ -59,4 +59,5 @@ async function revealPhoto(image){
   if(!image.isConnected||!image.naturalWidth)return
   frameBike(image)
   image.classList.remove('loading')
+  if(image.nextElementSibling?.classList.contains('still'))image.nextElementSibling.remove()
 }

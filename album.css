@@ -158,14 +158,12 @@ dialog:not(.comparison){height:min(86dvh,126vw,616px);border-radius:20px}
 .faces.outgoing{position:absolute;inset:0;pointer-events:none}
 .faces .front{touch-action:none}
 .faces .back .cardbody{touch-action:pan-y}
-.faces .detail{position:absolute;inset:0;border:6px solid white;border-radius:24px;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .42s cubic-bezier(.4,0,.2,1)}
-.faces .back{transform:rotateY(180deg)}
-.faces.flipped .front{transform:rotateY(-180deg)}
-.faces.flipped .back{transform:rotateY(0)}
-.faces.reverse:not(.flipped) .back{transform:rotateY(-180deg)}
-.faces.reverse.flipped .front{transform:rotateY(180deg)}
+.faces .detail{position:absolute;inset:0;border:6px solid white;border-radius:24px;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:translateZ(var(--depth,0px)) rotateY(calc(var(--rest,0deg) + var(--tilt,0deg)));transition:transform var(--duration,360ms) var(--ease,cubic-bezier(.36,.04,.22,1))}
+.faces:not(.flipped) .back{--rest:180deg}
+.faces.flipped .front{--rest:-180deg}
+.faces.reverse:not(.flipped) .back{--rest:-180deg}
+.faces.reverse.flipped .front{--rest:180deg}
 .faces.dragging .detail{transition:none}
-.faces.dragging .detail:not([inert]){transform:rotateY(var(--tilt))}
 .faces .detail[inert]{pointer-events:none}
 .front .cardbody{display:flex;flex-direction:column}
 .front .media{flex:1;min-height:0;padding:0 1%;background:linear-gradient(165deg,var(--wash),white 80%)}
@@ -185,7 +183,9 @@ dialog:not(.comparison){height:min(86dvh,126vw,616px);border-radius:20px}
 .cardhead .mark{mix-blend-mode:multiply;min-width:0}
 .cardhead button:is(.save,.close){background:transparent}
 .visual{touch-action:pan-y}
-.visual img{-webkit-user-drag:none;user-select:none}
+.visual img{-webkit-user-drag:none;user-select:none;grid-area:1/1}
+.visual .still{pointer-events:none}
+.visual:has(.still)::after{display:none}
 .zoom{touch-action:none;overflow:hidden}
 .zoom img{pointer-events:none;user-select:none}
 .zoom.magnified{cursor:grab}
