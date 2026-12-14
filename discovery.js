@@ -150,6 +150,7 @@ function searchMatches(ids,terms){
   if(!terms.length)return {ids}
   const words=terms.filter(term=>!yearTerm.test(term))
   if(!words.length)return {ids}
+  if(/^(?:闪电|specialized)?sworks$/.test(words.join('')))return {ids:ids.filter(index=>records[index][1]==='Specialized'&&/\bs[ -]?works\b/i.test(records[index][3])),direct:true}
   const exactSeries=[],models=[],prefix=[],brands=[],seriesParts=[]
   for(const index of ids){
     const [,brand,series,name]=records[index]
@@ -221,7 +222,7 @@ function seriesLines(items){
   }
   return new Map()
 }
-function seriesOverview(items,lines,collection){
+function seriesOverview(items,lines){
   if(!items.length)return
   for(const [label,group] of lines){
     const matches=group.filter(index=>matchesFacets(index,filters))
@@ -236,9 +237,8 @@ function seriesOverview(items,lines,collection){
   const choices=showLines?labels.map(line=>
     `<button data-line="${escapeText(line)}" aria-pressed="${line===filters.line}">${escapeText(line)}</button>`
   ).join(''):''
-  const [,brand,family]=records[items[0]]
-  const series=collection?'S-Works':family
-  const restricted=!collection&&items.length<records.reduce((count,row)=>count+Number(row[1]===brand&&row[2]===series),0)
+  const [,brand,series]=records[items[0]]
+  const restricted=items.length<records.reduce((count,row)=>count+Number(row[1]===brand&&row[2]===series),0)
   const summary=[!restricted&&spanYears(items),`${items.length} 款`].filter(Boolean).join(' · ')
   const brandLink=linkTo({brand,series:'',query:'',year:'',cat:'',material:'',power:'',use:'',saved:''})
   const stripMarkup=showLines?`<div class="lines"><button data-line="" aria-pressed="${!lines.has(filters.line)}">全部</button>${choices}</div>`:''

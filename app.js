@@ -216,14 +216,14 @@ function cards(results,exact,context=''){
 }
 function album(ids,profile){
   activeBikes=[]
-  albumGroups=ids?albumSeries(ids,filters.order):firstSeries.map(([index,,,collection])=>Object.assign([index],{collection}))
+  albumGroups=ids?albumSeries(ids,filters.order):firstSeries.map(([index])=>[index])
   sorting.hidden=albumGroups.length<2
   continuous(main.querySelector('.cards'),albumGroups,(items,position)=>{
     const index=items[0]
     const snapshot=!ranked&&firstSeries[position]
     const count=snapshot?snapshot[1]:items.length
     const year=snapshot?snapshot[2]:seriesYear(items)
-    return seriesMarkup(index,photo(index,true,albumGroups.length>1),count,year,items.slice(1,3).filter(other=>records[other][6]),!!profile,items.collection)
+    return seriesMarkup(index,photo(index,true,albumGroups.length>1),count,year,items.slice(1,3).filter(other=>records[other][6]),!!profile)
   })
   if(profile&&header.dataset.mode==='search'){
     const link=linkTo({brand:profile,query:'',searching:''})
@@ -305,6 +305,10 @@ function readFilters(){
     const params=new URLSearchParams(route.slice(7))
     params.delete('photo')
     const result=Object.fromEntries(params)
+    if(result.brand==='Specialized'&&/^s-works$/i.test(result.series)){
+      result.query=['S-Works',result.query].filter(Boolean).join(' ')
+      delete result.series
+    }
     if(result.series)result.series=catalogSeries(result.brand,result.series)
     return result
   }
@@ -424,20 +428,18 @@ function renderRoute(reset){
     return
   }
   const terms=searchTerms(query)
-  const collection=brand==='Specialized'&&series==='S-Works'||!series&&!saved&&!picker&&/^(?:闪电|specialized)?sworks$/.test(normalize(query))
   if(terms.length)indexRows(records.length)
   const matches=ranked.filter(index=>{
     const row=records[index]
     if(!matchesType(index,cat)||saved&&!garage.has(row[5]))return false
     if(picker!=='brand'&&brand&&brand!==row[1])return false
-    if(collection&&!isWorks(row))return false
-    if(!collection&&!picker&&series&&series!==row[2])return false
+    if(!picker&&series&&series!==row[2])return false
     const inYear=value=>Number(value)>=row[4]&&Number(value)<=(row[9]||row[4])
     return terms.every(term=>yearTerm.test(term)?inYear(term):keys[index].includes(term))
   })
-  const result=collection?{ids:matches}:searchMatches(matches,terms)
-  const inSeries=collection||series&&brand||!saved&&result.series&&result.ids.length>1
-  const lines=collection?new Map():inSeries?seriesLines(result.ids.sort(yearOrder)):null
+  const result=searchMatches(matches,terms)
+  const inSeries=series&&brand||!saved&&result.series&&result.ids.length>1
+  const lines=inSeries?seriesLines(result.ids.sort(yearOrder)):null
   updateFacets(lines?.get(filters.line)||result.ids)
   const ids=result.ids.filter(index=>matchesFacets(index,filters))
   if(picker)return directory(ids)
@@ -451,8 +453,8 @@ function renderRoute(reset){
   }
   if(inSeries){
     if(!ids.length)comparison=null
-    const line=seriesOverview(ids,lines,collection)
-    cards(line||ids,null,collection?'S-Works':'series')
+    const line=seriesOverview(ids,lines)
+    cards(line||ids,null,'series')
     updateComparison()
   }
   else if(saved||result.direct)cards(ids,result.exact)
@@ -490,7 +492,7 @@ document.addEventListener('click',event=>{
   if(button.hasAttribute('data-series')){
     const [,brand,series]=records[Number(button.dataset.series)]
     const query=searchTerms(filters.query||'').filter(term=>yearTerm.test(term)).join(' ')
-    history.pushState({fromAlbum:true},'',linkTo({brand,series:button.dataset.collection||series,picker:'',query,searching:''}))
+    history.pushState({fromAlbum:true},'',linkTo({brand,series,picker:'',query,searching:''}))
     render()
   }
   if(button.hasAttribute('data-bike')){
