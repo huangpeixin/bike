@@ -76,7 +76,13 @@ function popularityIndex(rows,keyFor){
   return scored.sort((left,right)=>right[1]-left[1]).map(([index])=>index)
 }
 async function build(){
-  for(const size of [180,192,512])await sharp('icon.svg').resize(size,size).png().toFile(`icon-${size}.png`)
+  for(const [file,size,margin] of [['180',180,7],['192',192,7],['512',512,18],['maskable',512,73]]){
+    const side=size-2*margin
+    const background='#ffffff'
+    await sharp('photos/60996.webp').resize(side,side,{fit:'contain',background})
+      .flatten({background}).extend({top:margin,bottom:margin,left:margin,right:margin,background})
+      .png().toFile(`icon-${file}.png`)
+  }
   buildSync({absWorkingDir:__dirname,entryPoints:['viewer.js'],outfile:'viewer.bundle.js',bundle:true,minify:true,target:'es2022',nodePaths:require.resolve.paths('three')})
   const data=join(['picks.js','assets.js','catalog.js','china.js','archive.js','card.js'])
   const [rows,firstSeries,heart,render,coverPath,thumbnailSource,domestic,heatOrder,names]=vm.runInNewContext(`${data}
@@ -117,7 +123,7 @@ async function build(){
   }
   const html=read('shell.html').replace(/\{\{(\w+)\}\}/g,(_,key)=>values[key])
   fs.writeFileSync('index.html',html)
-  const assets=['index.html','album.bin','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png']
+  const assets=['index.html','album.bin','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','icon-maskable.png']
   const hashes=Object.fromEntries(assets.map(file=>[file,digest(fs.readFileSync(file))]))
   const worker=read('worker.js')
   const version=digest(JSON.stringify(hashes)+worker).slice(0,16)

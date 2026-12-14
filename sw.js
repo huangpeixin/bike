@@ -1,5 +1,5 @@
-const version='4aef447b6cf704ff'
-const hashes={"index.html":"799512b33458fba876e4e293c87caef09e8e71d1b3b729a1d151b74062ed649a","album.bin":"60edd107d750f50ccebaebd9fbbba7abd973b80055f87e5e80e918ffa333498d","manifest.webmanifest":"06dd0421362a650ab3c186c0c2570159556646cdfe1d0d956cae56cd47062c5f","icon-180.png":"6f58e62d555bf55474732f8c428ba89f4b435c89eb9091d5aa29dfb3f457777d","icon-192.png":"c6a7fb5e3bea58ce5b2deeca07463927fffc13e98238ba5a6c22a6851b8059ad","icon-512.png":"363022be8fe3a0f01378007023b8154112633fc629905eacd956e79607acf78b"}
+const version='8adbd53f81445f4a'
+const hashes={"index.html":"d27e56fe1d12fc7f093e38b275268725c3aac13abd6aa3aacdd48fb0b918fee2","album.bin":"60edd107d750f50ccebaebd9fbbba7abd973b80055f87e5e80e918ffa333498d","manifest.webmanifest":"d17da4399a0458e700b11b79cd4738d2bd0cc926c0b8b8e7ea9481fa96afda13","icon-180.png":"39cf2ebcd7078ad14eec785768d14e161fca068b81a3932d6b851a049bfd9292","icon-192.png":"6b1547a899be333c63a683dcb0804a63f1b7f5b237fcc0f9c794b2a54415fed5","icon-512.png":"63468a1b3f5b87d7350973b03d8445bf6bda9ac13567129e0ff4ee3642c209a0","icon-maskable.png":"544e49a39f61ac45ce342fa329679e7b063e303d204a25d6b6474b6b98c67546"}
 const root=self.registration.scope
 const prefix=`bike:${root}:`
 const core=prefix+'core:'+version
@@ -10,7 +10,7 @@ const mediaLimit=240
 
 async function installFile(cache,file){
   const key=file==='index.html'?home:new URL(file==='album.bin'?album:file,root).href
-  const response=await fetch(file==='index.html'?`${home}?install=${version}`:key)
+  const response=await fetch(file==='album.bin'?key:`${key}?install=${version}`)
   if(!response.ok)throw Error(`资源不可用 ${file}`)
   const bytes=await response.clone().arrayBuffer()
   const digest=await crypto.subtle.digest('SHA-256',bytes)
@@ -85,7 +85,7 @@ self.addEventListener('fetch',event=>{
   if(!page&&!(file in hashes))return
   event.respondWith((async()=>{
     const cache=await caches.open(core)
-    const saved=await cache.match(page?home:request)
+    const saved=await cache.match(page?home:request,{ignoreSearch:file!=='album.bin'})
     if(!saved)return fetch(request)
     if(page&&(url.searchParams.has('v')||request.cache==='reload')){
       try{

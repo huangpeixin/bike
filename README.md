@@ -46,7 +46,7 @@
 
 通过 HTTPS 或本机 localhost 打开后可安装到桌面。首次联网时缓存首页、安装信息、图标和完整车型索引。图片与参数按访问缓存，最多保留 240 个资源，浏览器清理存储后需要重新联网。收藏仍保存在当前浏览器的本地存储中。
 
-修改 `worker.js`、`manifest.webmanifest`、`icon.svg` 或页面内容后运行 `node build.cjs`。发布时同步上传 `index.html`、`album.bin`、`sw.js`、`manifest.webmanifest` 和三张 `icon-*.png`。新版本校验通过后，在旧窗口全部关闭后接管。
+修改 `worker.js`、`manifest.webmanifest`、图标原图 `photos/60996.webp` 或页面内容后运行 `node build.cjs`。发布时同步上传 `index.html`、`album.bin`、`sw.js`、`manifest.webmanifest` 和四张 `icon-*.png`。新版本校验通过后，在旧窗口全部关闭后接管。
 
 详情卡正面显示实车和同品牌同系列的年款列表，按年份或年份区间分行。点「配置」翻到背面查看车辆参数，点「正面」回到原来的浏览位置。点选其他款后可左右切换同系列车辆，关闭详情回到原列表。实车图和大图均支持双指缩放，最大 5 倍，放大后可单指平移。
 

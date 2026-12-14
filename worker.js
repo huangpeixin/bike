@@ -8,7 +8,7 @@ const mediaLimit=240
 
 async function installFile(cache,file){
   const key=file==='index.html'?home:new URL(file==='album.bin'?album:file,root).href
-  const response=await fetch(file==='index.html'?`${home}?install=${version}`:key)
+  const response=await fetch(file==='album.bin'?key:`${key}?install=${version}`)
   if(!response.ok)throw Error(`资源不可用 ${file}`)
   const bytes=await response.clone().arrayBuffer()
   const digest=await crypto.subtle.digest('SHA-256',bytes)
@@ -83,7 +83,7 @@ self.addEventListener('fetch',event=>{
   if(!page&&!(file in hashes))return
   event.respondWith((async()=>{
     const cache=await caches.open(core)
-    const saved=await cache.match(page?home:request)
+    const saved=await cache.match(page?home:request,{ignoreSearch:file!=='album.bin'})
     if(!saved)return fetch(request)
     if(page&&(url.searchParams.has('v')||request.cache==='reload')){
       try{
