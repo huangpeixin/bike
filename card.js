@@ -1,8 +1,9 @@
 const spinBikes=new Set([6765,60880])
 function catalogSeries(brand,series,name=''){
+  if(brand==='Specialized'&&series==='S-WORKS'&&!name)return 'S-Works'
   if(brand==='Specialized'&&['Bikes','Fahrräder','S-WORKS'].includes(series)){
     const model=name.replace(/^S-Works\s+/i,'').toLowerCase()
-    return ['Tarmac','Stumpjumper','Allez','Epic','Rockhopper','Roubaix','Diverge'].find(value=>model.startsWith(value.toLowerCase()+' '))||series
+    return ['Tarmac','Stumpjumper','Allez','Epic','Rockhopper','Roubaix','Diverge','Venge','Shiv','Enduro','Demo'].find(value=>model===value.toLowerCase()||model.startsWith(value.toLowerCase()+' '))||series
   }
   if(brand==='Cannondale'&&series==='SuperSix'&&/^SuperSix EVO\b(?! Neo)/i.test(name))return 'SuperSix EVO'
   if(brand!=='Xds')return series
@@ -78,10 +79,27 @@ function groupSeries(ids){
   return [...groups.values()].map(items=>items.sort(coverOrder))
 }
 const seriesYear=items=>items.reduce((year,index)=>Math.max(year,lastYear(index)),0)
-function seriesMarkup(index,picture,count,year,alternates=[],inBrand=false){
-  const [,brand,series]=records[index]
+const isWorks=row=>row[1]==='Specialized'&&/\bs[ -]?works\b/i.test(row[3])
+function albumSeries(ids,order){
+  const groups=groupSeries(ids)
+  const works=ids.filter(index=>isWorks(records[index])).sort(coverOrder)
+  if(works.length){
+    works.collection='S-Works'
+    const position=groups.findIndex(items=>items.some(index=>isWorks(records[index])))
+    groups.splice(position+1,0,works)
+  }
+  if(order==='count')groups.sort((left,right)=>right.length-left.length)
+  if(order==='newest'){
+    const years=new Map(groups.map(items=>[items,seriesYear(items)]))
+    groups.sort((left,right)=>years.get(right)-years.get(left))
+  }
+  return groups
+}
+function seriesMarkup(index,picture,count,year,alternates=[],inBrand=false,collection){
+  const [,brand,family]=records[index]
+  const series=collection||family
   const date=year?`${year} 款`:''
-  return `<article class="tone${cardTone(index)}"><button class="card" data-series="${index}" aria-label="${escapeText(brand+' '+series)} ${date} ${count} 款">
+  return `<article class="tone${cardTone(index)}"><button class="card" data-series="${index}" ${collection?'data-collection="S-Works"':''} aria-label="${escapeText(brand+' '+series)} ${date} ${count} 款">
     ${inBrand?'':`<span class="mark">${badge(brand)}</span>`}
     <span class="image" data-alternate="${alternates.join(',')}">${picture}</span>
     <span class="caption"><strong>${escapeText(series)}</strong><small>${year?year+' · ':''}${count} 款</small></span>
@@ -90,9 +108,10 @@ function seriesMarkup(index,picture,count,year,alternates=[],inBrand=false){
 function cardMarkup(index,picture,newYear,group='',context=''){
   const [cat,brand,series,name,year,id,image,sport,kind,last]=records[index]
   const years=modelYear(index)
-  const grouped=context==='series'
+  const grouped=context==='series'||context==='S-Works'
   let title=name
-  if(grouped&&series){
+  if(context==='S-Works')title=name.replace(/\bs[ -]?works\b\s*/i,'').trim()||name
+  else if(grouped&&series){
     const start=` ${name} `.toLowerCase().indexOf(` ${series} `.toLowerCase())
     if(start>=0)title=(name.slice(0,start)+name.slice(start+series.length+1)).trim()||name
   }

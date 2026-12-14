@@ -82,15 +82,15 @@ async function build(){
     extraCovers.forEach(index=>thumbnails.add(index))
     prepareCatalog(records,domesticSpecs)
     const heatOrder=popularityIndex(records,familyKey)
-    const groups=groupSeries(popular(bikes.keys())).slice(0,36)
-    ;[bikes,groups.map(items=>[items[0],items.length,seriesYear(items)]),heart,(index,src,count,year)=>seriesMarkup(index,firstPhoto(index,src),count,year),coverPath,thumbnailSource,domesticSpecs,heatOrder,domesticAliases]`,{popularityIndex})
+    const groups=albumSeries(popular(bikes.keys())).slice(0,36)
+    ;[bikes,groups.map(items=>[items[0],items.length,seriesYear(items),items.collection]),heart,(index,src,count,year,collection)=>seriesMarkup(index,firstPhoto(index,src),count,year,[],false,collection),coverPath,thumbnailSource,domesticSpecs,heatOrder,domesticAliases]`,{popularityIndex})
   await buildThumbnails(rows,thumbnailSource)
   const ids=firstSeries.map(([index])=>index)
   const firstCards=Object.fromEntries(ids.map(index=>[index,rows[index]]))
   const articles=[]
-  for(const [index,count,year] of firstSeries.slice(0,4)){
+  for(const [index,count,year,collection] of firstSeries.slice(0,4)){
     const bytes=await sharp(coverPath(index,rows[index])).resize({width:360,withoutEnlargement:true}).avif({quality:50}).toBuffer()
-    articles.push(render(index,'data:image/avif;base64,'+bytes.toString('base64'),count,year))
+    articles.push(render(index,'data:image/avif;base64,'+bytes.toString('base64'),count,year,collection))
   }
   const years=new Set()
   for(const row of rows){

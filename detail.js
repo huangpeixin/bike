@@ -422,7 +422,7 @@ function createBikeCard(index,flipped){
   const [,brand,series,name]=records[index]
   const hasViews=spinBikes.has(index)
   const identity=action=>`<div class="identity"><h2><button class="flip-title" aria-label="${escapeText(name)}，${action}">${escapeText(name)}</button></h2></div>`
-  const explore=series&&(!filters.series||filters.line||filters.year||filters.query)&&ranked?.some(other=>other!==index&&records[other][1]===brand&&records[other][2]===series)
+  const explore=series&&(filters.series!==series||filters.line||filters.year||filters.query)&&ranked?.some(other=>other!==index&&records[other][1]===brand&&records[other][2]===series)
   const faces=document.createElement('div')
   faces.className=flipped?'faces flipped':'faces'
   faces.innerHTML=`<div class="detail front" ${flipped?'inert':''}>${cardHeader(index,'配置')}
