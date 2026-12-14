@@ -1,5 +1,5 @@
-const version='8adbd53f81445f4a'
-const hashes={"index.html":"d27e56fe1d12fc7f093e38b275268725c3aac13abd6aa3aacdd48fb0b918fee2","album.bin":"60edd107d750f50ccebaebd9fbbba7abd973b80055f87e5e80e918ffa333498d","manifest.webmanifest":"d17da4399a0458e700b11b79cd4738d2bd0cc926c0b8b8e7ea9481fa96afda13","icon-180.png":"39cf2ebcd7078ad14eec785768d14e161fca068b81a3932d6b851a049bfd9292","icon-192.png":"6b1547a899be333c63a683dcb0804a63f1b7f5b237fcc0f9c794b2a54415fed5","icon-512.png":"63468a1b3f5b87d7350973b03d8445bf6bda9ac13567129e0ff4ee3642c209a0","icon-maskable.png":"544e49a39f61ac45ce342fa329679e7b063e303d204a25d6b6474b6b98c67546"}
+const version='bb7641e39b3f7ac5'
+const hashes={"index.html":"b2bc3a705519a11ec0bcb221da923f376a7e49913090918fe16a3dc582066c27","album.bin":"60edd107d750f50ccebaebd9fbbba7abd973b80055f87e5e80e918ffa333498d","manifest.webmanifest":"d17da4399a0458e700b11b79cd4738d2bd0cc926c0b8b8e7ea9481fa96afda13","icon-180.png":"39cf2ebcd7078ad14eec785768d14e161fca068b81a3932d6b851a049bfd9292","icon-192.png":"6b1547a899be333c63a683dcb0804a63f1b7f5b237fcc0f9c794b2a54415fed5","icon-512.png":"63468a1b3f5b87d7350973b03d8445bf6bda9ac13567129e0ff4ee3642c209a0","icon-maskable.png":"544e49a39f61ac45ce342fa329679e7b063e303d204a25d6b6474b6b98c67546"}
 const root=self.registration.scope
 const prefix=`bike:${root}:`
 const core=prefix+'core:'+version

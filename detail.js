@@ -41,18 +41,29 @@ async function getSpecs(index,priority){
 const warmed=new Map()
 function warmBike(index,{specs=true,preview=true}={}){
   if(index===undefined||!canPreload())return
-  if(specs&&!requests.size)getSpecs(index,'low').catch(()=>{})
+  if(specs&&(!preview||!requests.size))getSpecs(index,'low').catch(()=>{})
   if(!records[index][6])return
-  const {url}=photoSource(index,preview)
-  if(warmed.has(url))return
+  const {url,fallback}=photoSource(index,preview)
+  const key=preview?url:index
+  if(warmed.has(key))return
   const image=new Image()
   if(url.startsWith('https://wsrv.nl/'))image.crossOrigin='anonymous'
   image.fetchPriority='low'
   image.referrerPolicy='no-referrer'
-  image.onerror=()=>warmed.delete(url)
+  image.onerror=()=>{if(warmed.get(key)===image)warmed.delete(key)}
   image.src=url
-  warmed.set(url,image)
+  warmed.set(key,image)
   if(warmed.size>4)warmed.delete(warmed.keys().next().value)
+  if(!preview){
+    image.dataset.photo=index
+    image.dataset.fallback=fallback===url?'':fallback
+    image.className='loading'
+    image.decode().then(()=>{
+      if(warmed.get(key)!==image)return
+      frameBike(image)
+      image.classList.remove('loading')
+    }).catch(()=>{})
+  }
 }
 let intentTimer
 main.addEventListener('pointerover',event=>{
@@ -424,10 +435,11 @@ function createBikeCard(index,flipped){
   const identity=action=>`<div class="identity"><h2><button class="flip-title" aria-label="${escapeText(name)}，${action}">${escapeText(name)}</button></h2></div>`
   const explore=series&&(filters.series!==series||filters.line||filters.year||filters.query)&&ranked?.some(other=>other!==index&&records[other][1]===brand&&records[other][2]===series)
   const faces=document.createElement('div')
+  const ready=warmed.get(index)
   faces.className=flipped?'faces flipped':'faces'
   faces.innerHTML=`<div class="detail front" ${flipped?'inert':''}>${cardHeader(index,'配置')}
     <div class="cardbody">
-    <div class="media"><div class="visual">${photo(index,false)}</div>
+    <div class="media"><div class="visual">${ready?'':photo(index,false)}</div>
     ${hasViews?`<button data-turn aria-pressed="false" aria-label="查看 3D 模型">3D</button>
     <div class="turnbar" hidden><button type="button" aria-label="自动旋转">▶</button><button aria-label="重置视角">↺</button></div>`:''}
     <p class="muted"></p></div>
@@ -436,6 +448,13 @@ function createBikeCard(index,flipped){
     <div class="cardbody">${identity('查看正面')}
     <section class="info"><div class="placeholder" aria-busy="true"></div></section>
     <button class="return-front">返回正面</button></div></div>`
+  if(ready){
+    warmed.delete(index)
+    ready.onerror=null
+    ready.fetchPriority='high'
+    faces.querySelector('.visual').append(ready)
+    if(ready.complete&&ready.classList.contains('loading'))revealPhoto(ready)
+  }
   return faces
 }
 function openBike(index,step=1,preview){
@@ -465,27 +484,28 @@ function openBike(index,step=1,preview){
     history.pushState({...history.state,zoom:true},'')
     showZoom(index,event)
   }
-  loadConfiguration(index,visual,step)
+  loadConfiguration(index,visual)
+  const position=activeBikes.indexOf(index)
+  if(position>=0)warmBike(activeBikes[position+step],{preview:false})
 }
-async function loadConfiguration(index,visual,step){
+async function loadConfiguration(index,visual){
   const body=dialog.querySelector('#specs')
   try{
     const spec=await getSpecs(index)
     if(!body.isConnected||current!==index)return
     body.innerHTML=describe(index,spec)
+    if(!visual.preload)return
     const image=visual.querySelector('img')
     if(image)await image.decode().catch(()=>{})
     setTimeout(()=>{
       if(!body.isConnected||!dialog.open||!canPreload()||dialog.querySelector('.zoom,.turning'))return
-      const items=activeBikes
-      warmBike(items[items.indexOf(index)+step],{preview:false})
-      visual.preload?.()
+      visual.preload()
     },450)
   }catch{
     body.innerHTML='<button>参数加载失败，点此重试</button>'
     body.querySelector('button').onclick=()=>{
       body.innerHTML='<div class="placeholder" aria-busy="true"></div>'
-      loadConfiguration(index,visual,step)
+      loadConfiguration(index,visual)
     }
   }
 }
