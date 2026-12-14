@@ -279,8 +279,13 @@ function changeBike(direction,axis='Y',drag=0){
   if(rect.top<0||rect.bottom>innerHeight-54)window.scrollBy(0,rect.top-(innerHeight-rect.height)/2)
 }
 let gesture
+function finishTilt(faces){
+  faces.classList.remove('dragging')
+  faces.style.removeProperty('--tilt')
+}
 function cancelSwipe(){
-  if(gesture?.drag){
+  if(gesture?.axis==='X')finishTilt(gesture.faces)
+  else if(gesture?.drag){
     const {faces,axis,drag}=gesture
     faces.style.transform=''
     faces.animate([{transform:translateCard(axis,drag)},{transform:'none'}],{duration:160,easing:'ease-out'})
@@ -313,6 +318,13 @@ dialog.ontouchmove=event=>{
   if(gesture.axis==='Y'&&!(delta<0?gesture.bottom:gesture.top))return cancelSwipe()
   gesture.distance=delta
   if(reduceMotion.matches)return
+  if(gesture.axis==='X'){
+    const {faces}=gesture
+    faces.classList.toggle('reverse',(delta>0)!==faces.classList.contains('flipped'))
+    faces.classList.add('dragging')
+    faces.style.setProperty('--tilt',`${65*Math.tanh(delta/150)}deg`)
+    return
+  }
   const neighbor=activeBikes.indexOf(current)-Math.sign(delta)
   const limit=activeBikes[neighbor]===undefined?16:90
   gesture.drag=limit*Math.tanh(delta/limit)
@@ -321,12 +333,19 @@ dialog.ontouchmove=event=>{
 dialog.ontouchend=event=>{
   dialog.querySelector('.zoom')?.endTouch(event)
   if(!gesture||event.touches.length)return
-  const {axis,distance=0,drag}=gesture
+  const {faces,axis,distance=0,drag}=gesture
   if(!axis)return cancelSwipe()
   if(event.cancelable)event.preventDefault()
+  if(Math.abs(distance)<48)return cancelSwipe()
+  if(axis==='X'){
+    gesture=null
+    finishTilt(faces)
+    faces.querySelector('.detail:not([inert]) .flip').click()
+    return
+  }
   const direction=-Math.sign(distance)
   const position=activeBikes.indexOf(current)
-  if(Math.abs(distance)<48||position<0||activeBikes[position+direction]===undefined)return cancelSwipe()
+  if(position<0||activeBikes[position+direction]===undefined)return cancelSwipe()
   gesture=null
   changeBike(direction,axis,drag)
 }

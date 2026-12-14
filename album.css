@@ -148,6 +148,10 @@ dialog:not(.comparison){height:min(86dvh,126vw,616px);border-radius:20px}
 .faces .back{transform:rotateY(180deg)}
 .faces.flipped .front{transform:rotateY(-180deg)}
 .faces.flipped .back{transform:rotateY(0)}
+.faces.reverse:not(.flipped) .back{transform:rotateY(-180deg)}
+.faces.reverse.flipped .front{transform:rotateY(180deg)}
+.faces.dragging .detail{transition:none}
+.faces.dragging .detail:not([inert]){transform:rotateY(var(--tilt))}
 .faces .detail[inert]{pointer-events:none}
 .front .cardbody{display:flex;flex-direction:column}
 .front .media{flex:1;min-height:0;padding:0 1%;background:linear-gradient(165deg,var(--wash),white 80%)}
