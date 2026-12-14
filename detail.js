@@ -279,7 +279,7 @@ function changeBike(direction,axis='Y',drag=0,preview,speed=0){
   previous.classList.add(`tone${cardTone(current)}`)
   const grid=main.querySelector('.cards')
   if(offset>=grid.querySelectorAll('article').length)appendCards()
-  history.replaceState({bike:next},'')
+  history.replaceState({...history.state,bike:next},'')
   openBike(next,direction,preview)
   if(!reduceMotion.matches){
     const incoming=dialog.querySelector('.faces')
@@ -372,7 +372,7 @@ dialog.ontouchmove=event=>{
     if(Math.max(Math.abs(horizontal),Math.abs(vertical))<6)return
     gesture.axis=Math.abs(vertical)>=Math.abs(horizontal)?'Y':'X'
     const {faces}=gesture
-    if(gesture.axis==='Y'&&!(vertical<0?gesture.bottom:gesture.top))return cancelSwipe()
+    if(gesture.axis==='Y'&&(faces.classList.contains('flipped')||!(vertical<0?gesture.bottom:gesture.top)))return cancelSwipe()
     if(gesture.axis==='Y'){
       gesture.position=activeBikes.indexOf(current)
       const moving=faces.getAnimations()
@@ -434,7 +434,7 @@ dialog.onkeydown=event=>{
   const vertical=event.key==='ArrowUp'||event.key==='ArrowDown'
   const direction=event.key==='ArrowRight'||event.key==='ArrowDown'?1:-1
   const body=dialog.querySelector('.faces.flipped:not(.outgoing) .back .cardbody')
-  if(vertical&&body&&(direction>0?body.scrollTop+body.clientHeight<body.scrollHeight-1:body.scrollTop>1)){
+  if(vertical&&body){
     event.preventDefault()
     body.scrollBy(0,direction*48)
     return
@@ -446,7 +446,7 @@ function cardHeader(index,label){
   return `<div class="cardhead"><span class="mark">${badge(records[index][1])}</span>
     <span class="edition">${modelYear(index)}</span>
     <button class="flip" aria-label="${label}" title="${label}"><svg viewBox="0 0 24 24"><path d="M7 6h10a4 4 0 0 1 4 4v2M17 18H7a4 4 0 0 1-4-4v-2M10 3 7 6l3 3m4 6 3 3-3 3"/></svg></button>
-    ${saveButton(index)}<button class="close" aria-label="关闭">×</button></div>`
+    ${saveButton(index)}<button class="close" aria-label="${label==='正面'?'返回正面':'关闭'}">×</button></div>`
 }
 function setupFlip(){
   const faces=dialog.querySelector('.faces')
@@ -455,20 +455,27 @@ function setupFlip(){
     faces.style.removeProperty('--duration')
     faces.style.removeProperty('--ease')
   }
-  const front=faces.querySelector('.front')
-  const back=faces.querySelector('.back')
   for(const button of faces.querySelectorAll('.flip,.flip-title,.return-front')){
     button.onclick=()=>{
-      const flipped=faces.classList.toggle('flipped')
-      front.inert=flipped
-      back.inert=!flipped
-      const active=flipped?back:front
-      if(flipped)back.querySelector('.cardbody').scrollTop=0
-      active.querySelector(button.matches('.flip')?'.flip':'.flip-title').focus({preventScroll:true})
-      front.querySelector('.visual').refreshView?.()
+      const flipped=!faces.classList.contains('flipped')
+      if(flipped)history.pushState({bike:current,configuration:true},'')
+      else history.back()
+      setCardFace(faces,flipped,button.matches('.flip'))
     }
   }
   for(const button of faces.querySelectorAll('.close'))button.onclick=()=>history.back()
+}
+function setCardFace(faces,flipped,focusIcon=true){
+  if(faces.classList.contains('flipped')===flipped)return
+  const front=faces.querySelector('.front')
+  const back=faces.querySelector('.back')
+  faces.classList.toggle('flipped',flipped)
+  front.inert=flipped
+  back.inert=!flipped
+  const active=flipped?back:front
+  if(flipped)back.querySelector('.cardbody').scrollTop=0
+  active.querySelector(focusIcon?'.flip':'.flip-title').focus({preventScroll:true})
+  front.querySelector('.visual').refreshView?.()
 }
 function createBikeCard(index,flipped){
   const [,brand,series,name]=records[index]
@@ -515,7 +522,7 @@ function createBikeCard(index,flipped){
 function openBike(index,step=1,preview){
   disposeViewer?.()
   disposeViewer=null
-  const flipped=dialog.open&&dialog.querySelector('.faces.flipped:not(.outgoing)')
+  const flipped=history.state?.configuration
   current=index
   const [,brand,,name]=records[index]
   const hasViews=spinBikes.has(index)

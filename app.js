@@ -543,9 +543,13 @@ window.addEventListener('popstate',event=>{
   if((location.hash||'#home')!==route)render()
   if(event.state?.pair)return showComparison(event.state.pair)
   if(event.state?.bike!==undefined&&records[event.state.bike]){
-    if(dialog.open&&current===event.state.bike){
-      dialog.querySelector('.zoom')?.remove()
-      dialog.querySelector('.close').focus({preventScroll:true})
+    const faces=dialog.open&&dialog.querySelector('.faces:not(.outgoing)')
+    if(faces&&(current===event.state.bike||!event.state.configuration&&!event.state.zoom)){
+      if(current!==event.state.bike)history.replaceState({bike:current},'')
+      const zoom=dialog.querySelector('.zoom')
+      zoom?.remove()
+      if(zoom)faces.querySelector('.close').focus({preventScroll:true})
+      setCardFace(faces,!!event.state.configuration)
     }
     else openBike(event.state.bike)
     if(event.state.zoom)showZoom(event.state.bike)
