@@ -4,6 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Bike · 自行车图册</title>
+  <meta name="theme-color" content="#ffffff">
+  <meta name="apple-mobile-web-app-title" content="自行车图册">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="icon" href="icon-192.png">
   <link rel="license" href="README.md">
   <style>{{styles}}</style>
   <script>if(location.hash&&location.hash!=='#home')document.documentElement.className='filtered'</script>
@@ -46,6 +51,15 @@
     const allYears={{allYears}}
     const attributes=Uint8Array.from('{{attributes}}',value=>parseInt(value,36))
     {{scripts}}
+  </script>
+  <script>
+    if('serviceWorker' in navigator&&location.protocol!=='file:'){
+      if(!navigator.serviceWorker.controller)navigator.serviceWorker.addEventListener('controllerchange',()=>{
+        const visited=performance.getEntriesByType('resource').map(entry=>entry.name)
+        navigator.serviceWorker.controller?.postMessage({visited})
+      },{once:true})
+      navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(error=>console.warn('离线缓存未启用',error))
+    }
   </script>
 </body>
 </html>

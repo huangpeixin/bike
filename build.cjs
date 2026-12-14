@@ -6,6 +6,7 @@ const {createHash}=require('node:crypto')
 const {transformSync,buildSync}=require('esbuild')
 process.chdir(__dirname)
 const read=file=>fs.readFileSync(file,'utf8')
+const digest=data=>createHash('sha256').update(data).digest('hex')
 const join=files=>files.map(read).join('\n')
 const compact=(files,loader)=>transformSync(join(files),{loader,minify:true,charset:'utf8',target:'es2022'}).code
 
@@ -75,6 +76,7 @@ function popularityIndex(rows,keyFor){
   return scored.sort((left,right)=>right[1]-left[1]).map(([index])=>index)
 }
 async function build(){
+  for(const size of [180,192,512])await sharp('icon.svg').resize(size,size).png().toFile(`icon-${size}.png`)
   buildSync({absWorkingDir:__dirname,entryPoints:['viewer.js'],outfile:'viewer.bundle.js',bundle:true,minify:true,target:'es2022',nodePaths:require.resolve.paths('three')})
   const data=join(['picks.js','assets.js','catalog.js','china.js','archive.js','card.js'])
   const [rows,firstSeries,heart,render,coverPath,thumbnailSource,domestic,heatOrder,names]=vm.runInNewContext(`${data}
@@ -100,7 +102,7 @@ async function build(){
   const catalog=gzipSync(JSON.stringify({rows,domestic,names,groups,codes}))
   fs.writeFileSync('album.bin',catalog)
   const values={
-    catalogVersion:createHash('sha256').update(catalog).digest('hex').slice(0,12),
+    catalogVersion:digest(catalog).slice(0,12),
     heart,
     extraSmall:JSON.stringify(fs.readdirSync('small').filter(name=>/^\d+\.webp$/.test(name)).map(name=>parseInt(name,10)).filter(index=>rows[index]&&!thumbnailSource(index,rows[index]))),
     firstSeries:JSON.stringify(firstSeries),
@@ -115,5 +117,10 @@ async function build(){
   }
   const html=read('shell.html').replace(/\{\{(\w+)\}\}/g,(_,key)=>values[key])
   fs.writeFileSync('index.html',html)
+  const assets=['index.html','album.bin','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png']
+  const hashes=Object.fromEntries(assets.map(file=>[file,digest(fs.readFileSync(file))]))
+  const worker=read('worker.js')
+  const version=digest(JSON.stringify(hashes)+worker).slice(0,16)
+  fs.writeFileSync('sw.js',`const version='${version}'\nconst hashes=${JSON.stringify(hashes)}\n${worker}`)
 }
 build()
