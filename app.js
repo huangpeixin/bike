@@ -383,12 +383,34 @@ window.addEventListener('scroll',()=>{
   header.classList.toggle('away',top>header.offsetHeight&&top>lastTop&&document.activeElement!==search)
   lastTop=top
 },{passive:true})
+const browseTools=document.createElement('section')
+browseTools.className='wrap browse-tools'
+const filterBar=header.querySelector('.filters')
+function placeBrowseTools(){
+  if(header.dataset.mode!=='browse'){
+    filterBar.insertBefore(brandButton,pageTitle)
+    filterBar.append(sorting,refine)
+    return
+  }
+  const popularBrands=[['Giant','捷安特'],['Xds','喜德盛'],['Specialized','闪电'],['Trek','崔克'],['Merida Bikes','美利达']]
+  const available=ranked&&(filters.cat||refine.classList.contains('active'))?new Set(facetRows.filter(index=>matchesFacets(index,filters)).map(index=>records[index][1])):null
+  const shortcuts=popularBrands.filter(([name])=>!available||available.has(name))
+  browseTools.innerHTML=`<div class="brand-shortcuts">${shortcuts.map(([name,label])=>
+    `<a href="${linkTo({brand:name})}"><span class="mark">${badge(name)}</span>${label}</a>`).join('')}</div>
+    <div class="series-tools"><h1>全部车系</h1></div>`
+  brandButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>全部品牌'
+  if(filters.cat||refine.classList.contains('active'))browseTools.querySelector('h1').textContent='车系'
+  browseTools.firstElementChild.append(brandButton)
+  browseTools.lastElementChild.append(sorting,refine)
+  main.prepend(browseTools)
+}
 function render(reset=true){
   remember()
   route=location.hash||'#home'
   const state=positions.get(route)
   restoreCount=state?.count||0
   renderRoute(reset)
+  placeBrowseTools()
   restoreCount=0
   window.scrollTo(0,state?.top||0)
   direction=1
