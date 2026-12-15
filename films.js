@@ -419,7 +419,14 @@ function renderFilms(){
   if(program)params.event=program.sport
   const requested=filmById.get(query.get('play'))
   const active=requested?.external?null:requested
-  const back=()=>history.state?.from?history.back():location.replace(filmHash(active?params:program?{category:'赛事'}:scope==='series'?{category:'器材'}:{}))
+  const historyLength=history.length
+  const back=()=>{
+    if(history.state?.from){
+      const playerSteps=active?.embed?Math.max(0,history.length-historyLength):0
+      return history.go(-1-playerSteps)
+    }
+    location.replace(filmHash(active?params:program?{category:'赛事'}:scope==='series'?{category:'器材'}:{}))
+  }
   const heading=active?.series||program?.name||active?.sport||sport||`${group} ${line}`.trim()
   menu.innerHTML=heading?`<button aria-label="返回"><svg viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></svg></button><strong>${escapeText(heading)}</strong>`:
     Object.entries(filmTopics).map(([label,value])=>`<a href="${filmHash(value?{category:value}:{})}" aria-current="${value===(params.category||'')?'page':'false'}">${label}</a>`).join('')
