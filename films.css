@@ -33,6 +33,12 @@ header:is([data-mode=search],[data-mode=detail]) #types,header[data-mode=films] 
 .film-expand[aria-pressed=false] path:last-child,.film-expand[aria-pressed=true] path:first-child{display:none}
 html:has(.film-wide),body:has(.film-wide){overflow:hidden}
 .screen .film-stage:is(.film-wide,:fullscreen){position:fixed;inset:0;z-index:1000;width:100%;height:100%;margin:0;aspect-ratio:auto;border-radius:0;background:black}
+@media (orientation:portrait) and (pointer:coarse){
+  .film-stage:is(.film-wide,:fullscreen) iframe{
+    position:absolute;left:50%;top:50%;width:100vh;width:100dvh;height:100vw;
+    transform:translate(-50%,-50%) rotate(90deg)
+  }
+}
 .screen h1{font-size:21px;line-height:1.35;margin:16px 0 0;text-wrap:balance}
 .screen .guide{font-size:16px;line-height:1.65;margin:10px 0;color:var(--paper)}
 .film-links{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;border-bottom:1px solid var(--line)}
