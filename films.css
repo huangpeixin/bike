@@ -1,0 +1,58 @@
+.section-link{display:flex;align-items:center;white-space:nowrap;min-height:44px;font-size:20px;font-weight:700;color:var(--sub);margin-right:20px}
+.section-link[aria-current=page]{color:var(--paper);font-weight:900}
+.section-link[aria-current=page]:before{content:"";width:4px;height:17px;background:var(--foil);transform:skew(-12deg);margin-right:6px}
+#find{margin-left:auto}
+header:not([data-mode]) .wrap,header[data-mode=browse] .wrap{display:grid;grid-template-columns:1fr auto auto auto;justify-content:start}
+header:is([data-mode=browse],:not([data-mode])) .filters{display:contents}
+header .rail{min-width:0}
+header[data-mode=browse] #brand{min-width:52px}
+#types{grid-column:1/-1;grid-row:2;font-size:15px;gap:20px}
+header .filters #types button{flex:none;font-size:15px;padding:0 2px;height:44px;color:var(--sub)}
+header .filters #types button[aria-pressed=true]{color:var(--foil)}
+header:is([data-mode=search],[data-mode=detail]) #types,header[data-mode=films] :is(.filters,#find,#saved),header[data-mode=films].film-detail .rail{display:none}
+#film-menu{display:flex;position:relative;align-items:center;overflow:auto;scrollbar-width:none;width:100%;gap:20px}
+#film-menu a,#film-menu button,.watch-series,.film-links a{flex:none;display:inline-flex;align-items:center;min-height:44px;color:var(--sub);font-weight:600}
+#film-menu a:nth-child(6){padding-left:20px;position:relative}
+#film-menu a:nth-child(6):before{content:"";position:absolute;left:0;height:16px;border-left:1px solid var(--line)}
+#film-menu [aria-current=page]{color:var(--foil);box-shadow:inset 0 -2px currentColor}
+#film-menu button{width:44px;justify-content:center}
+#film-menu strong{flex:1;text-align:center;padding-right:64px;font-size:17px}
+.watch-series{color:var(--foil);font-size:14px;margin-left:auto;padding:0 6px}
+.film-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 18px}
+.film-poster{position:relative;overflow:hidden;background:#eaf0f6;aspect-ratio:16/9;border-radius:10px;margin-bottom:10px}
+.film-poster img{object-fit:cover;mix-blend-mode:normal}
+.film-poster:not(:has(img)):before{content:"▶";position:absolute;inset:0;display:grid;place-items:center;color:var(--sub);font-size:22px}
+.film-poster time{position:absolute;right:6px;bottom:6px;padding:3px 5px;border-radius:4px;background:#071423cc;color:white;font:600 12px Arial}
+.film-tile strong{font-size:17px;line-height:1.4}
+.cinema p{font-size:13px;color:var(--sub);margin-top:5px;line-height:1.5}
+.screen{max-width:800px;margin:0 auto 20px}
+.screen iframe{display:block;width:100%;aspect-ratio:16/9;background:#101620;border:0;border-radius:10px}
+.screen h1{font-size:21px;line-height:1.35;margin:16px 0 0}
+.film-links{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;border-bottom:1px solid var(--line)}
+.film-links a{color:var(--foil)}
+.film-links a:last-child{margin-left:auto;color:var(--sub);font-size:13px}
+.cinema h2{font-size:17px;letter-spacing:0;margin-bottom:14px}
+@media(max-width:760px){
+  .film-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .section-link{font-size:18px;margin-right:14px}
+  .rail button{min-width:36px}
+}
+@media(max-width:560px){
+  .film-grid{display:flex;flex-direction:column;gap:14px}
+  .film-tile{display:grid;grid-template-columns:43% 1fr;align-items:center;gap:12px}
+  .film-poster{margin:0;border-radius:8px}
+  .film-tile strong{font-size:15px}
+  .cinema p{font-size:12px}
+  .film-grid:first-child .film-tile:first-child{display:block;padding-bottom:14px;border-bottom:1px solid var(--line)}
+  .film-grid:first-child .film-tile:first-child strong{font-size:19px}
+  .film-grid:first-child .film-tile:first-child .film-poster{margin-bottom:10px}
+  .screen iframe{width:100vw;margin-left:calc(50% - 50vw);border-radius:0}
+  .cinema:has(.screen){margin-top:-12px}
+}
+@media(max-width:365px){
+  .section-link{font-size:16px;margin-right:7px}
+  header[data-mode=browse] #brand{min-width:48px;padding:0}
+  .rail button{min-width:34px}
+  #sorting summary{padding:0 3px}
+  header .filters #refine{min-width:36px}
+}

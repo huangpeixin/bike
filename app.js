@@ -132,6 +132,7 @@ document.addEventListener('load',event=>{
 document.addEventListener('error',event=>{
   if(event.target.tagName==='IMG'){
     if(!event.target.isConnected)return
+    if(event.target.closest('.film-poster'))return event.target.remove()
     if(event.target.dataset.fallback){
       event.target.removeAttribute('crossorigin')
       event.target.src=event.target.dataset.fallback
@@ -405,6 +406,18 @@ function renderRoute(reset){
     dialog.close()
     choices.close()
   }
+  const cinema=route.startsWith('#films')
+  document.querySelector('#film-menu').hidden=!cinema
+  for(const link of header.querySelectorAll('.section-link')){
+    link.ariaCurrent=(link.hash==='#films')===cinema?'page':null
+  }
+  if(cinema){
+    sorting.open=false
+    header.classList.remove('away')
+    header.dataset.mode='films'
+    resetImages()
+    return renderFilms()
+  }
   renderHeader()
   for(const button of rail.children){
     const active=button.dataset.cat===(cat||'')
@@ -534,7 +547,7 @@ search.form.onsubmit=event=>{
   search.blur()
 }
 document.addEventListener('keydown',event=>{
-  if(event.key==='/'&&!dialog.open&&!choices.open&&event.target.tagName!=='INPUT'){
+  if(event.key==='/'&&!route.startsWith('#films')&&!dialog.open&&!choices.open&&event.target.tagName!=='INPUT'){
     event.preventDefault()
     openSearch()
   }
@@ -607,6 +620,7 @@ async function completeAlbum(){
     Object.assign(aliases,names)
     ranked=popular(records.map((row,index)=>index))
     setTimeout(prepareSearch,100)
+    if(route.startsWith('#films'))return
     const groups=route==='#home'&&albumSeries(ranked)
     if(groups&&albumGroups?.every(([index],offset)=>groups[offset][0]===index)){
       updateFacets(ranked)
@@ -617,6 +631,7 @@ async function completeAlbum(){
   }catch(error){
     console.error('图册加载失败',error)
     albumFailed=true
+    if(route.startsWith('#films'))return
     main.querySelector('.pending')?.remove()
     showAlbumRetry()
   }

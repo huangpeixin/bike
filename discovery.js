@@ -248,7 +248,8 @@ function seriesOverview(items,lines){
   const compact=!searching&&showLines&&!restricted&&series.length<=20
   if(compact)pageTitle.insertAdjacentHTML('beforeend',`<small>${maker} · ${escapeText(summary)}</small>`)
   const info=compact?stripMarkup:`<div>${maker}${searching?`<strong>${escapeText(series)}</strong>`:''} <small>${escapeText(summary)}</small>${restricted?'<button data-all-series>完整系列</button>':''}</div>`
-  main.querySelector('.wrap').insertAdjacentHTML('afterbegin',`<div class="overview">${info}${compare}</div>${compact?'':stripMarkup}`)
+  const films=seriesFilms(brand,series,filters.line)
+  main.querySelector('.wrap').insertAdjacentHTML('afterbegin',`<div class="overview">${info}${films}${compare}</div>${compact?'':stripMarkup}`)
   const strip=main.querySelector('.lines')
   if(strip&&filters.line)strip.scrollLeft=strip.querySelector('[aria-pressed=true]').offsetLeft-45
   return showLines?lines.get(filters.line):null
