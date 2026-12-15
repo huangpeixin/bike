@@ -43,11 +43,11 @@ const filmSources={
 }
 const picksForKids={
   BV1HE421w7Ma:'摩托车离开赛道，冲刺就要开始了。',
-  BV1cr4y1F7Ed:'一场需要骑车、下车、扛车的比赛。',
+  BV1G64y167Gu:'CLUB100 · 看赛道猜项目。',
+  VIDEetohyJTRq0XR8kqSJKVx260930:'央视网 · 小轮车冠军专访 ↗',
   BV1Cf1KBTE6o:'从树林到陡坡，看看山地车有什么不同。',
-  BV1doo5YnEpq:'放慢镜头，看轮胎怎样被石头挤扁。',
+  'giro-2026-21':'环意官方 · 英语 · 罗马最后的冲刺。',
   BV1vdHszqES5:'彩虹衫和环法黄衫，谁能穿？',
-  BV1vZ421N7hP:'三个人出发，最后只剩一个人。',
   BV1SS411c7Ay:'从空中找出冲向终点的那条路。',
   BV1EhvaevEg2:'看她怎样借斜坡腾空、转身、落地。',
   BV1Fr421W7dU:'看第十代 TCR 怎样把车架做得更轻。',
@@ -181,6 +181,7 @@ const bikeFeatures=[
     ['BV1S8P4zHENL',386,0,'34e973140e340688009abf0a2af8e462761b4f04','第五代瑞克多怎样让风绕过去？','周四青年','先看前轮上方的前叉，再看后轮前面的车架。哪些部位紧贴着轮子？'],
     ['BV1Rykvz7ERz',881,2,'7ea50d3d52a1f7f3bf6b0fed0f87cce6b1221d69','跟着技师装一辆瑞克多 CF5','HJS单车-黄技师','从空车架到整车，看看刹车油管最后藏到了哪里。']]],
   ['Madone','Trek',67186,'崔克',[
+    ['BV1cM4m1U76j',654,2,'18c2baa4a83033d7c5e6130bcf5908ee2309d962','爬坡时，为什么要用这么大的飞轮？','CLUB100','看看第八代 Madone SLR 后轮上的一圈圈齿轮。链条挂在哪一圈时，踩起来更轻松？'],
     ['BV1iLibBaEWp',301,1,'2806f24835097120f5d4e0ab4c8982252021a6fe','Madone 的 23 年 · 从爬坡开始','周四青年','记住早期 Madone 车架的轮廓，再看看后来的车管有什么变化。'],
     ['BV14niCBsE3R',434,2,'358339c54ed216cba8d6ed16eb5b472416018176','Madone 的 23 年 · 车座下的洞','周四青年','找一找车座下面的开口。它出现之前，这里是什么样子？']]],
   ['Propel','Giant',27666,'捷安特',[
@@ -194,9 +195,17 @@ const bikeFeatures=[
     ['BV17QGJzYEwk',293,1,'4128ec4d2ec8dd52b82deb0834b5775350be76f7','近看 S5 的车头和车把','CLUB100','看车把和车架连接的地方，和你平时见到的自行车有什么不同？']]],
   ['Domane','Trek',67142,'崔克',[
     ['BV1gEgW6yE2X',492,1,'b665b46b303add6631ba87833cf1deb85200d40e','为什么从 Madone 换到 Domane？','CLUB100','听听骑车人想去什么地方，为什么他更看重长时间骑行的舒适度？']]],
-  ['Roubaix','Specialized',60978,'闪电',[]]
+  ['Roubaix','Specialized',60978,'闪电',[]],
+  ['Defy','Giant',27664,'捷安特',[
+    ['BV1jb4y1G7rn',716,2,'b6698cefc929cabd7a28f10f0023b06493967db5','骑得远，也能坐得舒服吗？','CLUB100','看看骑第五代 Defy 时，上半身趴得有多低。再看看它的轮胎有多宽。']]],
+  ['Soloist','Cervélo',12643,'Cervélo',[
+    ['BV1AZCvzYEod',647,0,'1e328b07b66abf24f60d2fa9e3b99a19a3dfce83','有了 S5 和 R5，为什么还要做 Soloist？','CLUB100','先找车把下方的线，再看车架的形状。它和 S5 哪些地方不同？']]],
+  ['Langma','Liv',38744,'Liv',[
+    ['BV1ySvBBKEzr',534,2,'0f8a90e85882030165c4a75221075ce1f0d00bed','从车架开始装一辆 Langma','CLUB100','留意技师装车的顺序。车把、座管和轮子，哪一个先装上去？']]]
 ]
 const roadFeatures=[
+  ['环法','BV19Z421K7Pq',264,1,'274f3362e78dfb2193e41db12d198def0cc28c20','圆点衫的分数怎么算？','CLUB100','两座山都第一个到顶，能拿到一样多的分吗？'],
+  ['环法','BV11r421j7aU',189,1,'a5cb56b41dd5b48e6a240d33a32eadbd99ff2229','在中国也能骑环法挑战赛？','CLUB100','看看参加挑战赛的人。和电视里的环法职业车手有什么不同？'],
   ['世锦赛','BV1vdHszqES5',78,1,'4515b3de5f2513a85eff7a47479a87b50be19bf9','世界冠军为什么没穿彩虹衫？','周四青年','看世锦赛上车手穿的是国家队服还是车队服。彩虹衫又在什么时候穿？'],
   ['环法','BV1aJ4m1u7Yt',169,1,'37f8c7bb2519f4e3244dc438ae6a38e3618030fb','黄衫、绿衫、圆点衫、白衫怎么分？','周四青年','如果一个人最擅长爬山，他要在哪些地方抢分？'],
   ['环意','BV1p142197Fu',279,0,'384208b0eaf1f3fcd7d92236eda3ec86b9065b55','跟着地图看环意开局','周四青年','看 2024 年环意前几站的路线图。哪一天平路多，哪一天要翻山？'],
@@ -212,7 +221,7 @@ const roadFeatures=[
   ['环伦巴第','BV1DZtLe4ErE',240,1,'eeada56172142a819359757b9af1c517f3a4bcd4','环伦巴第 · 湖边的爬坡赛','周四青年','从 2024 年的路线图看，最后一座山之后是上坡还是下坡？']
 ]
 function addFeature([id,seconds,host,hash,title,author,guide],series,race){
-  films.push({id,seconds,title,series,race,author,sport:'公路',kind:series?'器材':'入门',
+  films.push({id,seconds,title,series,race,author,sport:'公路',kind:series?'器材':'赛事',
     subtitle:`${series||race} · ${author}`,cover:`https://i${host}.hdslb.com/bfs/archive/${hash}.jpg`})
   filmGuides[id]=guide
 }
@@ -222,6 +231,51 @@ for(const [series,brand,,,clips] of bikeFeatures){
   for(const clip of clips)addFeature(clip,series)
 }
 for(const [race,...clip] of roadFeatures)addFeature(clip,'',race)
+const clubStories=[
+  ['BV1G64y167Gu',463,2,'8207fb74b6f148b2deeca2e361cb9366cbe4b45c','奥运会','一眼认出公路、场地、山地和小轮车','先别看车手。只看脚下的路，你能猜出是哪种比赛吗？'],
+  ['BV1Qv411w7Da',385,0,'d4e5e13a15e881964ec8a03a97b80203a7202e68','公路','爬坡为什么这么累？','看路线图上的坡度。同样长的两段路，哪一段要爬得更高？'],
+  ['BV1AN4y1F7yu',444,0,'569c134d092c551d6947ca6a82f1c98c4d0cfe7e','公路','从鱼厂到环法冠军','温格高还在鱼厂上班时，怎么安排骑车训练？','温格高'],
+  ['BV1V8STYgEj5',731,2,'c278ca11a6f6095c72e3924379ad41f2fe24faff','公路','范弗勒滕怎样赢得彩虹衫？','最后一公里，她在哪里离开了大队？身后的车手多久才追上来？','范弗勒滕'],
+  ['BV1Fe4y1e7iR',484,0,'2a8add8fa4b5a118cf243956b1776043cdb60c15','公路','尼巴利追了十一年的胜利','看看最后一座坡。尼巴利为什么决定在冲刺之前就出发？','尼巴利'],
+  ['BV18M4y1M7Sk',403,0,'ddfca7826c7d819c78c571f73aabf39b5ba7ca67','公路','卡文迪什的前 34 场环法赛段胜利','看他冲刺时的姿势。过终点之前，队友为他做了什么？','卡文迪什'],
+  ['BV1Ag411M7Le',274,0,'be663eb39cbad08476d2386545e379f69d0874cc','公路','从 34 张冲线照看公路车的变化','先看最早和最晚的两张照片。轮圈、车把和刹车，哪里变了？','卡文迪什'],
+  ['BV19K4y127dq',249,2,'272192f9d9f399c6107039c47300e3c17aa044c4','装备','一抹青绿色，认出 Bianchi','在老照片和新车上找一找，哪些地方用了这种颜色？'],
+  ['BV1oP41127CH',534,0,'4564be9330ca46f6e23a53c15ef57be59142e03b','装备','骑行眼镜是怎么发明的？','看看镜片两侧的弧度。它和普通眼镜有什么不同？'],
+  ['BV1zzAczxEMx',367,0,'f99e814ca824a245a42a15dee185842727ab2841','装备','同一条轮胎，装上去怎么变宽了？','看轮胎和轮圈相接的地方。轮圈变宽时，轮胎的截面怎样变化？'],
+  ['BV1ArvaBEEEP',395,0,'0c038dff6e23416fdd20c02f37031975b56f67a9','砾石','山地车换上弯把会怎样？','看看手握车把的位置。换了车把以后，哪些零件也要跟着换？']
+]
+for(const [id,seconds,host,hash,sport,title,guide,rider] of clubStories){
+  films.push({id,seconds,sport,title,rider,kind:rider?'车手':'入门',author:'CLUB100',
+    subtitle:'CLUB100',cover:`https://i${host}.hdslb.com/bfs/archive/${hash}.jpg`})
+  filmGuides[id]=guide
+}
+const cctvFilms=[
+  ['2021/11/09','VIDEqzMGVRZatEYG36ou5oMr211109',300,2,'aef5c21d1e9d433f95c6f987e08d0284-35076817-1','场地','钟天使的奥运之路','钟天使'],
+  ['2026/09/30','VIDEetohyJTRq0XR8kqSJKVx260930',319,4,'35bcadea3fb74af19adc379db051dd6f-1','小轮车','孙思蓓说，她喜欢飞翔的感觉','孙思蓓'],
+  ['2026/09/24','VIDEMrD63Dvv8f7DRSjfp812260924',179,2,'220f842a3be9466ebe466a245f3988ab-63588371-1','山地','伍志帆谈亚运会女子越野赛','伍志帆'],
+  ['2026/09/25','VIDE7Z539arpDKYg5RiALALV260925',45,1,'1c3358d914884c9c98eaf7cf058efccd-63593461-1','山地','亚运会男子越野赛，中国队四连冠'],
+  ['2025/11/17','VIDE2xdBcKqLEci3Cz0QKvgz251117',43,2,'b12ccb8e086a441daa3cf6807b78716b-56999315-1','场地','全运会麦迪逊赛，两人怎样轮流骑？'],
+  ['2026/07/27','VIDEeVX72YXDxVGfoNNPwKjw260727',32,2,'2a06de5956dc4b18b8804d307ccaaf6d-1','公路','波加查第五次赢得环法','波加查'],
+  ['2022/11/21','VIDEHGWIFULAgfOFSWk7yauS221121',42,1,'d07abd1fc36d45658d87419e3937e286-40628579-1','小轮车','在泰州看全国 BMX 锦标赛']
+]
+for(const [date,id,seconds,host,image,sport,title,rider] of cctvFilms){
+  films.push({id,seconds,sport,title,rider,kind:rider?'车手':'赛事',subtitle:`${date.slice(0,4)} · 央视网 ↗`,
+    external:`https://tv.cctv.com/${date}/${id}.shtml`,cover:`https://p${host}.img.cctvpic.com/fmspic/${date}/${image}.jpg`})
+}
+const giroHighlights=[
+  [19,598,'64968561/127871082/ea8ac189a34be7519f1750cab7ad49c1',13,'到了长坡，哪些车手还能跟住前面的人？'],
+  [20,652,'64968560/127881662/c46fd2e5aa4d2c9f139577808b06f5e6',10,'找找粉衫在哪里。队友什么时候骑到他前面？'],
+  [21,558,'64968559/127892993/af21dc122a279e1730efa1bca6fd9cde',11,'看罗马的最后一次冲刺。第一个冲线的人和穿粉衫的人是同一个吗？']
+]
+for(const [stage,seconds,image,number,guide] of giroHighlights){
+  const video=image.split('/')[1]
+  const id=`giro-2026-${stage}`
+  films.push({id,seconds,sport:'公路',kind:'赛事',race:'环意',title:`2026 环意第 ${stage} 赛段集锦`,
+    subtitle:'环意官方 · 英语',author:'环意官方',embed:`https://video.giroditalia.it/video/${video}`,
+    original:`https://www.giroditalia.it/en/video/c-hl_ext_2026_en/${video}/`,
+    cover:`https://rcs-platform.morescreens.eu/${image}/medium/giro-ditalia-2026-stage-${stage}-daily-${number}-thumbnail.jpg`})
+  filmGuides[id]=guide
+}
 for(const item of films){
   if(item.kind==='器材'&&!item.series)item.kind='入门'
 }
@@ -247,6 +301,7 @@ const raceIntros={
   攀爬:'车手要骑过一道道障碍，尽量只让轮胎碰到地面和障碍物。看看他们怎样稳住车身。'
 }
 const learningQuestions={
+  奥运会:'奥运会上有哪些自行车比赛？',装备:'车和装备是怎么设计的？',
   场地:'场地车怎么起步和接力？',公路:'环法和车队是怎么运转的？',小轮车:'小轮车怎样起跳和出发？',
   山地:'山地赛道怎么选路线？',越野:'泥地里怎么比赛？',铁三:'游泳和骑车怎么衔接？',
   砾石:'碎石路上怎么骑？',攀爬:'没有车座怎么保持平衡？'
@@ -255,11 +310,13 @@ const racePrograms=[
   ['场地','场地车','在椭圆跑道上比什么？','BV1HE421w7Ma',[
     ['先看一圈',['BV1HE421w7Ma','BV1BM4m117d4','BV1xW421R73t']],
     ['队友怎么配合',['BV1vZ421N7hP','BV1uz421i7Mu','BV1hy411e7dz']],
-    ['算一算总分',['BV151421t75D']]]],
+    ['算一算总分',['BV151421t75D','VIDE2xdBcKqLEci3Cz0QKvgz251117']],
+    ['中国车手',['VIDEqzMGVRZatEYG36ou5oMr211109']]]],
   ['公路','公路车','黄衫和彩虹衫有何不同？','BV1SS411c7Ay',[
-    ['世界冠军和领骑衫',['BV1vdHszqES5','BV1aJ4m1u7Yt']],
-    ['环法 · 法国',['BV1w44y1675Y','BV1vBEq62ECk','BV15h411h7T3']],
+    ['世界冠军和领骑衫',['BV1vdHszqES5','BV1aJ4m1u7Yt','BV19Z421K7Pq']],
+    ['环法 · 法国',['BV1w44y1675Y','BV1vBEq62ECk','BV15h411h7T3','BV11r421j7aU','VIDEeVX72YXDxVGfoNNPwKjw260727']],
     ['环意 · 意大利',['BV1p142197Fu','BV1gmj36ZEMR','BV1Xt421c7km','BV1YD421P7NL','BV12x4y1q7Za']],
+    ['环意 · 最后三天',['giro-2026-19','giro-2026-20','giro-2026-21']],
     ['环西 · 西班牙',['BV1FL4y1e72S']],
     ['五大古典赛 · 一天决胜负',['BV1ut42157nZ','BV11q421A7HK','BV1D44y147DQ','BV12LLnzoEsx','BV1DZtLe4ErE']],
     ['冲刺与爬坡',['BV1SS411c7Ay','BV1ww4m1Y7WP','BV1tE421P7Yp','BV1aGgxziEEz','BV1gxpCesEXu']],
@@ -268,10 +325,12 @@ const racePrograms=[
   ['山地','山地车','上山和下山怎么比？','BV1HVKazxE1o',[
     ['认识山地赛',['BV1Cf1KBTE6o','BV12a19YSE2f']],
     ['越野和耐力赛',['BV1wy411e7no','BV1R94y177ph']],
+    ['亚运会越野赛',['VIDE7Z539arpDKYg5RiALALV260925','VIDEMrD63Dvv8f7DRSjfp812260924']],
     ['从雪山冲下来',['BV1HVKazxE1o','BV1kFKqzzEaE','BV1My411B7fp']]]],
   ['小轮车','小轮车','比速度还是比动作？','BV1yZ42187xi',[
     ['自由式 · 看动作',['BV1EhvaevEg2','BV14Xaoe2ERV']],
-    ['竞速 · 看起步和过弯',['BV14w41137yu','BV1yZ42187xi','BV1jp421Q7ky']]]],
+    ['竞速 · 看起步和过弯',['BV14w41137yu','BV1yZ42187xi','BV1jp421Q7ky']],
+    ['中国小轮车',['VIDEetohyJTRq0XR8kqSJKVx260930','VIDEHGWIFULAgfOFSWk7yauS221121']]]],
   ['越野','公路越野','为什么扛着车跑？','BV1P64y1T7PN',[
     ['认识公路越野',['BV1cr4y1F7Ed']],
     ['泥地里的追逐',['BV1P64y1T7PN','BV1HRkXYNEee']]]],
@@ -322,8 +381,9 @@ function programList(program,params){
 }
 function filmTile(item,params,caption){
   const duration=Math.floor(item.seconds/60)+':'+String(item.seconds%60).padStart(2,'0')
-  return `<a class="film-tile" href="${filmHash(params,item.id)}">
-    <div class="film-poster"><img loading="lazy" decoding="async" alt="" referrerpolicy="no-referrer" src="${item.cover}@640w_360h_1c.webp"><time>${duration}</time></div>
+  const cover=item.id.startsWith('BV')?item.cover+'@640w_360h_1c.webp':item.cover
+  return `<a class="film-tile" data-film="${item.id}" href="${item.external||filmHash(params,item.id)}" ${item.external?'target="_blank" rel="noopener noreferrer"':''}>
+    <div class="film-poster"><img loading="lazy" decoding="async" alt="" referrerpolicy="no-referrer" src="${cover}"><time>${duration}</time></div>
     <div><strong>${item.title}</strong><p>${caption||item.sport+' · '+item.subtitle}</p></div></a>`
 }
 function filmList(items,params,groupBy,featured=false){
@@ -357,7 +417,8 @@ function renderFilms(){
   const list=featured?Object.keys(picksForKids).map(id=>filmById.get(id)):matches
   const params=scope?{[scope]:group,...(line?{line}:{})}:matches.length?{category}:{}
   if(program)params.event=program.sport
-  const active=filmById.get(query.get('play'))
+  const requested=filmById.get(query.get('play'))
+  const active=requested?.external?null:requested
   const back=()=>history.state?.from?history.back():location.replace(filmHash(active?params:program?{category:'赛事'}:scope==='series'?{category:'器材'}:{}))
   const heading=active?.series||program?.name||active?.sport||sport||`${group} ${line}`.trim()
   menu.innerHTML=heading?`<button aria-label="返回"><svg viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></svg></button><strong>${escapeText(heading)}</strong>`:
@@ -366,7 +427,7 @@ function renderFilms(){
   header.classList.toggle('film-detail',!!heading)
   let content
   if(active){
-    const sequence=programFor(active)?.sections.flatMap(([,ids])=>ids)||[]
+    const sequence=active.sport==='奥运会'?[active.id,'BV1HE421w7Ma','BV1EhvaevEg2']:programFor(active)?.sections.flatMap(([,ids])=>ids)||[]
     const next=sequence.slice(sequence.indexOf(active.id)+1).map(id=>filmById.get(id))
     const related=films.filter(item=>item!==active&&(active.series?item.series===active.series:filmAffinity(item,active)>=2))
       .sort((left,right)=>filmAffinity(right,active)-filmAffinity(left,active))
@@ -381,7 +442,7 @@ function renderFilms(){
   }else if(category==='入门'){
     const road=filmHash({category:'赛事',event:'公路'})
     content=`<a class="road-link" href="${road}"><i data-kit="彩虹"></i>三大环赛、彩虹衫与五大古典赛 <b>›</b></a>`+
-      filmList(list.filter(item=>!item.author),params,'sport')
+      filmList(list.sort((left,right)=>Number(right.sport==='奥运会')-Number(left.sport==='奥运会')),params,'sport')
   }else content=filmList(list,params,category==='车手'?'rider':'',featured)
   main.innerHTML=`<section class="wrap cinema">${content}</section>`
 }
@@ -399,9 +460,11 @@ function filmPlayer(item,currentProgram){
     links.push(`<a href="#album?${query}">${item.series}${item.line?' '+item.line:''} 图册 ›</a>`)
   }
   if(program&&program!==currentProgram)links.push(`<a href="${filmHash({category:'赛事',event:program.sport})}">${program.name}专题 ›</a>`)
+  const embed=item.embed||`https://player.bilibili.com/player.html?bvid=${item.id}&page=1&autoplay=1&danmaku=0`
+  const original=item.original||`https://www.bilibili.com/video/${item.id}/`
   return `<div class="screen">
-    <iframe src="https://player.bilibili.com/player.html?bvid=${item.id}&page=1&autoplay=1&danmaku=0" title="${item.title}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
+    <iframe src="${embed}" title="${item.title}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
     <h1>${item.title}</h1><p class="guide">${filmGuides[item.id]}</p>
-    <div class="film-links">${links.join('')}<a target="_blank" rel="noopener noreferrer" href="https://www.bilibili.com/video/${item.id}/">${item.author||'B站原片'} ↗</a></div>
+    <div class="film-links">${links.join('')}<a target="_blank" rel="noopener noreferrer" href="${original}">${item.author||'B站原片'} ↗</a></div>
   </div>`
 }
