@@ -42,15 +42,15 @@ const filmSources={
   BV1kZ4deREx8:[176,0,'60c9c47425f4a866486290aba651e4e9fc9f5385']
 }
 const picksForKids={
+  BV1HE421w7Ma:'摩托车离开赛道，冲刺就要开始了。',
+  BV1cr4y1F7Ed:'一场需要骑车、下车、扛车的比赛。',
+  BV1Cf1KBTE6o:'从树林到陡坡，看看山地车有什么不同。',
   BV1doo5YnEpq:'放慢镜头，看轮胎怎样被石头挤扁。',
   BV1mXaoe1EWu:'按一下车座，看看后轮怎么动。',
   BV1vZ421N7hP:'三个人出发，最后只剩一个人。',
   BV1SS411c7Ay:'从空中找出冲向终点的那条路。',
-  BV12Nhwz1EQd:'对比第一脚和冲起来后的脚速。',
-  BV1P64y1T7PN:'在泥坡上，跑可能比骑更快。',
   BV1EhvaevEg2:'看她怎样借斜坡腾空、转身、落地。',
   BV17HPaeXEiw:'有的车轮像鼓，有的像风车。',
-  BV14n4y1d77J:'看他怎样帮队友赢比赛。',
   BV1tE421P7Yp:'从山顶追到终点，看差距怎么变。'
 }
 const filmGuides={
@@ -96,6 +96,31 @@ const filmGuides={
   BV14Xaoe2ERV:'回想赛场上的动作，再看邓雅文听到国歌时的表情。',
   BV1kZ4deREx8:'从解说里找一找，波加查在哪一段和对手拉开了距离。'
 }
+const raceClips=[
+  ['BV1HE421w7Ma','场地','入门','为什么摩托车在前面领骑？','凯林赛',56,2,'c85fbea713fdd1a8fe36755fa3bfa178a5ab6d51','看看摩托车什么时候离开赛道。它离开后，哪位车手最先加速？'],
+  ['BV1cr4y1F7Ed','越野','入门','一场比赛，怎么又骑又跑？','公路越野 CX',282,1,'15431e2e249a70a3fc649bb88a7e000bb7308542','找一找路上的障碍。哪些地方可以骑过去，哪些地方下车更快？'],
+  ['BV1Cf1KBTE6o','山地','入门','山地车都比下山吗？','越野、耐力和速降',432,1,'7b5539f4ef82d91a95f9677737f90c94e52f83cc','如果要先爬坡再下山，你会选哪辆车？对比一下轮胎和减震器。'],
+  ['BV1w44y1675Y','公路','入门','第一次看环法，先看什么？','多日赛',318,0,'cd73bf53ea4ee175f9ebf9badfe153357bef5e2e','赢下一天的比赛，和最后赢得环法冠军，有什么不同？','','环法'],
+  ['BV1uz421i7Mu','场地','入门','两队为什么从两边出发？','团体追逐赛',127,1,'7738aa91a7104f067a6a787de93678906e9dd83f','从赛道两边同时出发，怎样看出哪队更快？留意计时画面。'],
+  ['BV1hy411e7dz','场地','入门','两个人怎么拉着手接力？','麦迪逊赛',86,1,'c268a7031f22fcf21c82168a148115771aa1dc16','找一对穿同样衣服的队友。交接后，谁加速，谁往外圈走？'],
+  ['BV151421t75D','场地','入门','四场比赛怎么算总分？','全能赛',112,0,'07d1817963623cb7dada8b1ad1dc76c66a653323','看看每一场的计分办法。哪一场要特别小心别落在最后？'],
+  ['BV15h411h7T3','公路','入门','解说说的“兔子”是谁？','突围战术',299,2,'a6198ab7fdad6e0e700401e09d8e7ea4bc1193a4','看看冲出大队的车手有几个人。他们为什么愿意轮流在前面骑？','','环法'],
+  ['BV1xysUeeEiF','公路','赛事','掉了链条还能拿冠军？','世锦赛 · 个人计时赛',32,2,'a844cf6bc2fe3d7fba58b450cdebb446418d36ea','车手一个个出发。想一想，为什么只看谁先过终点还不够？'],
+  ['BV18V4y197ts','公路','赛事','一列自行车怎么追上两队人？','团队计时赛',17,2,'dd9b4444a05f57b0208b3fb40d4895b9fa0c3f9a','从空中看三支队伍。哪一队像一列小火车，车轮之间隔得最近？'],
+  ['BV1yZ42187xi','小轮车','入门','一连串小坡怎么过去？','竞速小轮车 · 欧洲杯赛道试骑',14,1,'50afb3ee3ab062390f3e4f6686650132eeae629d','留意小车手的膝盖。经过坡顶和坡底时，他的身体有什么变化？','Shane'],
+  ['BV1jp421Q7ky','小轮车','车手','奥运冠军怎样熟悉新赛道？','竞速小轮车 · 世界杯赛前训练',34,1,'b1eb1b281010e2c6fe5ad8456c5cadf9acf53c1a','留意施里弗过弯时走的路线。她从哪里入弯，又从哪里出来？','施里弗'],
+  ['BV14w41137yu','小轮车','入门','起跑门倒下的一瞬间','竞速小轮车 · 起步',12,2,'0be7c71b519e3e7b1aa0b23a46a2fe50362f61b0','盯住前轮，看挡板倒下时，车手的身体先往哪个方向移动。'],
+  ['BV1RG411t7Va','铁三','入门','游完泳，自行车在哪儿？','伦敦铁人三项 · 现场观赛',334,1,'cbb16264bd75b274cc2a9c9b9063ff5ec2dae770','找一找摆着许多自行车的换项区。运动员在这里要换哪些装备？'],
+  ['BV1LY411N7pu','铁三','赛事','游、骑、跑，怎样完成 113 公里？','英国铁人三项 · 参赛实录',475,2,'d2c8991b38ac55045c150a06a5f49dc934d0910c','跟着选手看两次换项。骑完车开始跑步时，他的步子有什么变化？'],
+  ['BV12a19YSE2f','山地','入门','车手眼里的竹林小路','杭州戴村 · 赛道试骑',262,2,'6050743bc3b3b8bfd226085164cb53a6a90a1db7','在车把前方找一找赛道标记。你能先看出下一个弯在哪里吗？'],
+  ['BV1wy411e7no','山地','赛事','山地耐力赛，弯道怎么选？','杭州九茅山 · Enduro',482,2,'068af7944e2f922a5d3c60bd573ab6a5a347a991','同一个弯，两位车手走的路线一样吗？看他们从哪里开始转弯。'],
+  ['BV1R94y177ph','山地','赛事','跟车手跑完全程','磐安 · 山地越野 XC',2525,2,'438a51e98770527783105eaad2e2da8f5f00dd0d','在上坡、下坡和转弯的地方，听一听车轮和链条的声音有什么不同。'],
+  ['BV1P29kB8ESf','砾石','器材','砾石车和公路车哪里不同？','轮胎和车架',486,0,'ac3d3604e5fe41adb77bcd18432e48964eeaf839','看轮胎和车架之间的空隙。哪辆车更能容下宽轮胎？'],
+  ['BV1PT2kBrEe9','砾石','赛事','穿过田野去比赛','上海崇明 · 东滩风车挑战',426,1,'ed9ba31ee577908b4f0ff77e7372f337efe852b4','从平路骑到碎石路，再骑到田边。你能数出几种不同的路面？'],
+  ['BV1fN9qYkEw2','砾石','入门','第一次骑长途碎石路','澳大利亚 · 骑行实录',398,0,'1fc6ca1ac3bd871c80b0c45f24cc4a2855f71090','跟着镜头看路面。石头变多时，大家怎样挑一条更平的路？'],
+  ['BV13P4y1b7W8','攀爬','入门','没有车座，怎么骑？','认识攀爬车',172,0,'024a2a19c0d229fa98b4061ea93f19cdf62305c8','看看车手站在脚踏上时，身体能往前后移动多远。车座会挡住他吗？'],
+  ['BV1Nqw1eAEns','攀爬','车手','杰克怎样越过大石头？','波特兰角 · 岩石攀爬演示',90,1,'212babb28e211d577be5457bc9d90fa7c37081f7','看杰克在岩石上停住的时候，哪只轮子贴着石头？这是专业演示，请勿模仿。','杰克·卡锡']
+]
 const films=[
   ['BV1doo5YnEpq','公路','赛事','石头路到底有多颠？','巴黎–鲁贝 · 慢动作','','巴黎–鲁贝'],
   ['BV1mXaoe1EWu','山地','器材','积木车也能减震吗？','乐高山地车'],
@@ -142,6 +167,10 @@ const films=[
   const [seconds,host,hash]=filmSources[id]
   return {id,sport,kind,title,subtitle,rider,race,series,line,seconds,cover:`https://i${host}.hdslb.com/bfs/archive/${hash}.jpg`}
 })
+for(const [id,sport,kind,title,subtitle,seconds,host,hash,guide,rider,race] of raceClips){
+  films.push({id,sport,kind,title,subtitle,seconds,rider,race,cover:`https://i${host}.hdslb.com/bfs/archive/${hash}.jpg`})
+  filmGuides[id]=guide
+}
 function seriesFilms(brand,series,line){
   if(brand!=='Specialized'||!films.some(item=>item.series===series&&(!line||item.line===line)))return ''
   return `<a class="watch-series" href="#films?series=${series}${line?'&line='+line:''}">视频</a>`
@@ -152,6 +181,65 @@ function filmHash(params,id){
   return '#films'+(query.size?'?'+query:'')
 }
 const filmTopics={精选:'',看比赛:'赛事',认车手:'车手',学知识:'入门',看单车:'器材'}
+const raceIntros={
+  场地:'同一条椭圆跑道，有时比谁冲得快，有时比哪队配合得好，还有的比赛要一圈圈攒分。',
+  公路:'环法每天比一段。当天第一个冲线的人，和几天加起来用时最少的人，可能是两位车手。',
+  山地:'越野赛既爬坡也下坡，耐力赛把多个计时路段的时间加起来。速降最精彩的是下山时怎么选路。',
+  小轮车:'竞速赛看谁先冲过终点。自由式看车手在空中做了什么动作，落地稳不稳。',
+  越野:'车手在泥地、草地和障碍之间一圈圈比赛，遇到难骑的地方可以下车扛着跑。',
+  砾石:'一条赛道里可能有公路、碎石和土路。看车手遇到松动的石子时，怎样换一条更稳的路线。',
+  铁三:'先游泳，再骑车，最后跑步。换鞋和拿车的时间，也算在比赛里。',
+  攀爬:'车手要骑过一道道障碍，尽量只让轮胎碰到地面和障碍物。看看他们怎样稳住车身。'
+}
+const learningQuestions={
+  场地:'场地车怎么起步和接力？',公路:'环法和车队是怎么运转的？',小轮车:'小轮车怎样起跳和出发？',
+  山地:'山地赛道怎么选路线？',越野:'泥地里怎么比赛？',铁三:'游泳和骑车怎么衔接？',
+  砾石:'碎石路上怎么骑？',攀爬:'没有车座怎么保持平衡？'
+}
+const racePrograms=[
+  ['场地','场地车','在椭圆跑道上比什么？','BV1HE421w7Ma',[
+    ['先看一圈',['BV1HE421w7Ma','BV1BM4m117d4','BV1xW421R73t']],
+    ['队友怎么配合',['BV1vZ421N7hP','BV1uz421i7Mu','BV1hy411e7dz']],
+    ['算一算总分',['BV151421t75D']]]],
+  ['公路','公路车','谁穿上黄衫？','BV1SS411c7Ay',[
+    ['看懂环法',['BV1w44y1675Y','BV1vBEq62ECk','BV15h411h7T3']],
+    ['冲刺与爬坡',['BV1SS411c7Ay','BV1ww4m1Y7WP','BV1tE421P7Yp','BV1aGgxziEEz','BV1gxpCesEXu']],
+    ['和时间赛跑',['BV1xysUeeEiF','BV18V4y197ts']],
+    ['单日赛',['BV1doo5YnEpq','BV1vr4y1J7EP','BV1Xk4y1U7A4','BV1KJ4m1s7G5','BV1kZ4deREx8']]]],
+  ['山地','山地车','上山和下山怎么比？','BV1HVKazxE1o',[
+    ['认识山地赛',['BV1Cf1KBTE6o','BV12a19YSE2f']],
+    ['越野和耐力赛',['BV1wy411e7no','BV1R94y177ph']],
+    ['从雪山冲下来',['BV1HVKazxE1o','BV1kFKqzzEaE','BV1My411B7fp']]]],
+  ['小轮车','小轮车','比速度还是比动作？','BV1yZ42187xi',[
+    ['自由式 · 看动作',['BV1EhvaevEg2','BV14Xaoe2ERV']],
+    ['竞速 · 看起步和过弯',['BV14w41137yu','BV1yZ42187xi','BV1jp421Q7ky']]]],
+  ['越野','公路越野','为什么扛着车跑？','BV1P64y1T7PN',[
+    ['认识公路越野',['BV1cr4y1F7Ed']],
+    ['泥地里的追逐',['BV1P64y1T7PN','BV1HRkXYNEee']]]],
+  ['砾石','砾石车','碎石路上怎么骑？','BV1PT2kBrEe9',[
+    ['认识砾石车',['BV1P29kB8ESf','BV1fN9qYkEw2']],
+    ['崇明岛上的比赛',['BV1PT2kBrEe9']]]],
+  ['铁三','铁人三项','游完泳怎么接着骑？','BV1LY411N7pu',[
+    ['先看换项区',['BV1RG411t7Va']],
+    ['跟着选手比赛',['BV1LY411N7pu']]]],
+  ['攀爬','攀爬车','没有车座怎么越障？','BV1Nqw1eAEns',[
+    ['认识攀爬车',['BV13P4y1b7W8']],
+    ['岩石上的平衡',['BV1Nqw1eAEns']]]]
+].map(([sport,name,question,poster,sections])=>({sport,name,question,poster,sections}))
+const filmById=new Map(films.map(item=>[item.id,item]))
+const programFor=item=>racePrograms.find(program=>program.sections.some(([,ids])=>ids.includes(item.id)))
+function raceDirectory(){
+  return `<div class="race-directory">${racePrograms.map(({sport,name,question,poster})=>
+    `<a href="${filmHash({category:'赛事',event:sport})}">
+      <div class="film-poster"><img alt="" referrerpolicy="no-referrer" src="${filmById.get(poster).cover}@640w_360h_1c.webp"></div>
+      <strong>${name}</strong><p>${question}</p></a>`).join('')}</div>`
+}
+function programList(program,params){
+  return `<p class="race-intro">${raceIntros[program.sport]}</p>`+program.sections.map(([label,ids])=>`<h2>${label}</h2><div class="film-grid">${ids.map(id=>{
+    const item=filmById.get(id)
+    return filmTile(item,params,item.subtitle)
+  }).join('')}</div>`).join('')
+}
 function filmTile(item,params,caption){
   const duration=Math.floor(item.seconds/60)+':'+String(item.seconds%60).padStart(2,'0')
   return `<a class="film-tile" href="${filmHash(params,item.id)}">
@@ -166,7 +254,7 @@ function filmList(items,params,groupBy,featured=false){
     if(!groups.has(key))groups.set(key,[])
     groups.get(key).push(item)
   }
-  return [...groups].map(([name,group])=>`<h2>${name}</h2>
+  return [...groups].map(([name,group])=>`<h2>${groupBy==='sport'?learningQuestions[name]||name:name}</h2>
     <div class="film-grid">${group.map(item=>filmTile(item,params,groupBy==='sport'&&item.subtitle)).join('')}</div>`).join('')
 }
 function renderFilms(){
@@ -177,39 +265,48 @@ function renderFilms(){
   const pool=scope?films.filter(item=>item[scope]===group):films
   const line=scope==='series'&&pool.some(item=>item.line===query.get('line'))?query.get('line'):''
   const category=scope?'':query.get('category')
+  const racing=category==='赛事'
+  const program=racing&&racePrograms.find(entry=>entry.sport===query.get('event'))
   const matches=pool.filter(item=>{
     if(scope)return !line||item.line===line
     if(category==='车手')return item.rider
-    if(category==='赛事')return item.kind==='赛事'||['BV1EhvaevEg2','BV1xW421R73t','BV1vZ421N7hP','BV1BM4m117d4'].includes(item.id)
     return item.kind===category||item.sport===category
   })
   const sport=films.some(item=>item.sport===category)?category:''
   const featured=!scope&&!matches.length
-  const list=featured?Object.keys(picksForKids).map(id=>films.find(item=>item.id===id)):matches
+  const list=featured?Object.keys(picksForKids).map(id=>filmById.get(id)):matches
   const params=scope?{[scope]:group,...(line?{line}:{})}:matches.length?{category}:{}
-  const active=films.find(item=>item.id===query.get('play'))
-  const back=()=>history.state?.from?history.back():location.replace(filmHash(active?params:{}))
-  const heading=active?active.sport:sport||`${group} ${line}`.trim()
+  if(program)params.event=program.sport
+  const active=filmById.get(query.get('play'))
+  const back=()=>history.state?.from?history.back():location.replace(filmHash(active?params:program?{category:'赛事'}:{}))
+  const heading=program?.name||active?.sport||sport||`${group} ${line}`.trim()
   menu.innerHTML=heading?`<button aria-label="返回"><svg viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></svg></button><strong>${escapeText(heading)}</strong>`:
     Object.entries(filmTopics).map(([label,value])=>`<a href="${filmHash(value?{category:value}:{})}" aria-current="${value===(params.category||'')?'page':'false'}">${label}</a>`).join('')
   if(menu.firstElementChild.matches('button'))menu.firstElementChild.onclick=back
   header.classList.toggle('film-detail',!!heading)
-  const remaining=active?films.filter(item=>item!==active&&filmAffinity(item,active)>=2)
-    .sort((left,right)=>filmAffinity(right,active)-filmAffinity(left,active)).slice(0,2):list
-  const groupBy=category==='车手'?'rider':category==='赛事'?'sport':''
-  main.innerHTML=`<section class="wrap cinema">
-    ${active?filmPlayer(active):''}
-    ${active&&remaining.length?'<h2>接着看</h2>':''}
-    ${active?filmList(remaining,{}):filmList(list,params,groupBy,featured)}</section>`
+  let content
+  if(active){
+    const sequence=programFor(active)?.sections.flatMap(([,ids])=>ids)||[]
+    const next=sequence.slice(sequence.indexOf(active.id)+1).map(id=>filmById.get(id))
+    const related=films.filter(item=>item!==active&&filmAffinity(item,active)>=2)
+      .sort((left,right)=>filmAffinity(right,active)-filmAffinity(left,active))
+    const remaining=[...new Set([...next,...related])].slice(0,2)
+    content=filmPlayer(active,program)+(remaining.length?'<h2>接着看</h2>'+filmList(remaining,program?params:{}):'')
+  }else if(racing){
+    content=program?programList(program,params):raceDirectory()
+  }else content=filmList(list,params,category==='车手'?'rider':category==='入门'?'sport':'',featured)
+  main.innerHTML=`<section class="wrap cinema">${content}</section>`
 }
 function filmAffinity(item,active){
   return 2*Number(item.sport===active.sport)+Number(item.kind===active.kind)+
     ['rider','race','series'].filter(key=>active[key]&&active[key]===item[key]).length*3
 }
-function filmPlayer(item){
+function filmPlayer(item,currentProgram){
+  const program=programFor(item)
   const links=['rider','race'].filter(key=>item[key]&&films.some(other=>other!==item&&other[key]===item[key]))
     .map(key=>`<a href="${filmHash({[key]:item[key]})}">${item[key]} ›</a>`)
   if(item.series)links.push(`<a href="#album?brand=Specialized&series=${item.series}&line=${item.line}">${item.series} ${item.line} 图册 ›</a>`)
+  if(program&&program!==currentProgram)links.push(`<a href="${filmHash({category:'赛事',event:program.sport})}">${program.name}专题 ›</a>`)
   return `<div class="screen">
     <iframe src="https://player.bilibili.com/player.html?bvid=${item.id}&page=1&autoplay=1&danmaku=0" title="${item.title}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
     <h1>${item.title}</h1><p class="guide">${filmGuides[item.id]}</p>

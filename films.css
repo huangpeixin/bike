@@ -34,7 +34,15 @@ header:is([data-mode=search],[data-mode=detail]) #types,header[data-mode=films] 
 .film-links a:last-child{margin-left:auto;color:var(--sub);font-size:13px}
 .cinema h2{font-size:17px;letter-spacing:0;margin-bottom:14px}
 .film-grid+h2{margin-top:24px;border-top:1px solid var(--line);padding-top:18px}
+.race-directory{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px 18px}
+.race-directory strong{display:block;font-size:18px}
+.race-directory p{font-size:14px;margin-top:3px}
+.race-directory a:active{opacity:.75}
+.race-directory .film-poster{margin-bottom:8px}
+.cinema .race-intro{max-width:44em;font-size:15px;line-height:1.65;margin:0 0 20px}
 @media(max-width:760px){
+  .race-directory{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}
+  .race-directory strong{font-size:16px}
   .film-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .section-link{font-size:18px;margin-right:14px}
   .rail button{min-width:36px}
