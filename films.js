@@ -452,6 +452,33 @@ function renderFilms(){
       filmList(list.sort((left,right)=>Number(right.sport==='奥运会')-Number(left.sport==='奥运会')),params,'sport')
   }else content=filmList(list,params,category==='车手'?'rider':'',featured)
   main.innerHTML=`<section class="wrap cinema">${content}</section>`
+  if(active)bindFilmFullscreen(main.querySelector('.film-stage'))
+}
+function bindFilmFullscreen(stage){
+  const button=stage.querySelector('.film-expand')
+  const sync=()=>{
+    const expanded=document.fullscreenElement===stage||stage.classList.contains('film-wide')
+    button.setAttribute('aria-label',expanded?'退出全屏':'全屏')
+    button.setAttribute('aria-pressed',String(expanded))
+  }
+  stage.onfullscreenchange=sync
+  button.onclick=async()=>{
+    if(document.fullscreenElement===stage){
+      await document.exitFullscreen()
+    }else if(stage.classList.contains('film-wide')){
+      stage.classList.remove('film-wide')
+    }else{
+      try{
+        await stage.requestFullscreen()
+      }catch{
+        stage.classList.add('film-wide')
+      }
+    }
+    sync()
+  }
+  stage.onkeydown=event=>{
+    if(event.key==='Escape'&&stage.classList.contains('film-wide'))button.click()
+  }
 }
 function filmAffinity(item,active){
   return 2*Number(item.sport===active.sport)+Number(item.kind===active.kind)+
@@ -470,7 +497,12 @@ function filmPlayer(item,currentProgram){
   const embed=item.embed||`https://player.bilibili.com/player.html?bvid=${item.id}&page=1&autoplay=1&danmaku=0`
   const original=item.original||`https://www.bilibili.com/video/${item.id}/`
   return `<div class="screen">
-    <iframe src="${embed}" title="${item.title}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
+    <div class="film-stage">
+      <iframe src="${embed}" title="${item.title}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
+      <button class="film-expand" aria-label="全屏" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></svg>
+      </button>
+    </div>
     <h1>${item.title}</h1><p class="guide">${filmGuides[item.id]}</p>
     <div class="film-links">${links.join('')}<a target="_blank" rel="noopener noreferrer" href="${original}">${item.author||'B站原片'} ↗</a></div>
   </div>`

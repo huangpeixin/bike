@@ -26,7 +26,13 @@ header:is([data-mode=search],[data-mode=detail]) #types,header[data-mode=films] 
 .film-tile strong{font-size:17px;line-height:1.4;text-wrap:balance}
 .cinema p{font-size:13px;color:var(--sub);margin-top:5px;line-height:1.5}
 .screen{max-width:800px;margin:0 auto 20px}
-.screen iframe{display:block;width:100%;aspect-ratio:16/9;background:#101620;border:0;border-radius:10px}
+.film-stage{position:relative;aspect-ratio:16/9;background:#101620;border-radius:10px;overflow:hidden}
+.film-stage iframe{display:block;width:100%;height:100%;border:0}
+.film-expand{position:absolute;right:env(safe-area-inset-right,0px);top:env(safe-area-inset-top,0px);display:grid;place-items:center;width:44px;height:44px;padding:0;color:white}
+.film-expand svg{box-sizing:border-box;width:32px;height:32px;border-radius:50%;background:#061122ad;padding:6px;stroke:currentColor;stroke-width:2;fill:none}
+.film-expand[aria-pressed=false] path:last-child,.film-expand[aria-pressed=true] path:first-child{display:none}
+html:has(.film-wide),body:has(.film-wide){overflow:hidden}
+.screen .film-stage:is(.film-wide,:fullscreen){position:fixed;inset:0;z-index:1000;width:100%;height:100%;margin:0;aspect-ratio:auto;border-radius:0;background:black}
 .screen h1{font-size:21px;line-height:1.35;margin:16px 0 0;text-wrap:balance}
 .screen .guide{font-size:16px;line-height:1.65;margin:10px 0;color:var(--paper)}
 .film-links{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;border-bottom:1px solid var(--line)}
@@ -79,7 +85,7 @@ header:is([data-mode=search],[data-mode=detail]) #types,header[data-mode=films] 
   .film-grid:first-child .film-tile:first-child{display:block;padding-bottom:14px;border-bottom:1px solid var(--line)}
   .film-grid:first-child .film-tile:first-child strong{font-size:19px}
   .film-grid:first-child .film-tile:first-child .film-poster{margin-bottom:10px}
-  .screen iframe{width:100vw;margin-left:calc(50% - 50vw);border-radius:0}
+  .film-stage{width:100vw;margin-left:calc(50% - 50vw);border-radius:0}
   .cinema:has(.screen){margin-top:-12px}
 }
 @media(max-width:365px){
