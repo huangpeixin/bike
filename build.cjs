@@ -97,7 +97,8 @@ async function build(){
   const firstCards=Object.fromEntries(ids.map(index=>[index,rows[index]]))
   const articles=[]
   for(const [index,count,year] of firstSeries.slice(0,4)){
-    const bytes=await sharp(coverPath(index,rows[index])).resize({width:360,withoutEnlargement:true}).avif({quality:50}).toBuffer()
+    const width=index===ids[0]?960:360
+    const bytes=await sharp(coverPath(index,rows[index])).resize({width,withoutEnlargement:true}).avif({quality:50}).toBuffer()
     articles.push(render(index,'data:image/avif;base64,'+bytes.toString('base64'),count,year))
   }
   const years=new Set()

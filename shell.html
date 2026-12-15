@@ -14,7 +14,7 @@
   <script>if(location.hash&&location.hash!=='#home')document.documentElement.className='filtered'</script>
 </head>
 <body>
-  <header><div class="wrap">
+  <header data-mode="browse"><div class="wrap">
     <div class="rail">
       <a class="section-link" href="#home" aria-current="page">图册</a>
       <a class="section-link" href="#films">视频</a>
@@ -24,18 +24,18 @@
     <div class="filters">
       <button id="series" aria-label="返回" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4-8 8 8 8"/></svg></button>
       <form id="search" hidden><input aria-label="搜索车型" type="search" placeholder="品牌、系列或型号" autocomplete="off" enterkeyhint="search"></form>
-      <button id="brand" aria-label="品牌">品牌</button>
+      <button id="brand" aria-label="品牌" hidden>品牌</button>
       <div id="page-title" hidden></div>
       <div id="types" aria-label="车型">{{types}}</div>
-      <details id="sorting">
+      <details id="sorting" hidden>
         <summary aria-label="系列排序，热门">热门</summary>
         <div><button data-order="">热门</button><button data-order="newest">新款</button><button data-order="count">数量</button></div>
       </details>
-      <button id="refine" aria-haspopup="dialog" aria-controls="choices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg><span>筛选</span></button>
+      <button id="refine" hidden aria-haspopup="dialog" aria-controls="choices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg><span>筛选</span></button>
     </div>
     <div id="film-menu" hidden></div>
   </div></header>
-  <main><section class="wrap"><div class="cards" data-first>{{articles}}</div></section></main>
+  <main><section class="wrap"><div class="cards front-page" data-first>{{articles}}</div></section></main>
   <dialog></dialog>
   <dialog id="choices" aria-labelledby="choice-title">
     <div class="choice-head"><h2 id="choice-title">筛选</h2><button aria-label="关闭筛选"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>

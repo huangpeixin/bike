@@ -384,7 +384,7 @@ window.addEventListener('scroll',()=>{
   lastTop=top
 },{passive:true})
 const browseTools=document.createElement('section')
-browseTools.className='wrap browse-tools'
+browseTools.className='browse-tools'
 const filterBar=header.querySelector('.filters')
 function placeBrowseTools(){
   if(header.dataset.mode!=='browse'){
@@ -397,12 +397,17 @@ function placeBrowseTools(){
   const shortcuts=popularBrands.filter(([name])=>!available||available.has(name))
   browseTools.innerHTML=`<div class="brand-shortcuts">${shortcuts.map(([name,label])=>
     `<a href="${linkTo({brand:name})}"><span class="mark">${badge(name)}</span>${label}</a>`).join('')}</div>
-    <div class="series-tools"><h1>全部车系</h1></div>`
+    <div class="series-tools"><h1>车系</h1></div>`
   brandButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>全部品牌'
-  if(filters.cat||refine.classList.contains('active'))browseTools.querySelector('h1').textContent='车系'
   browseTools.firstElementChild.append(brandButton)
   browseTools.lastElementChild.append(sorting,refine)
-  main.prepend(browseTools)
+  const grid=main.querySelector('.cards')
+  if(route==='#home'&&grid?.firstElementChild){
+    grid.classList.add('front-page')
+    grid.firstElementChild.after(browseTools)
+  }else{
+    main.prepend(browseTools)
+  }
 }
 function render(reset=true){
   remember()
