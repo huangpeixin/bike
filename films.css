@@ -40,6 +40,29 @@ header:is([data-mode=search],[data-mode=detail]) #types,header[data-mode=films] 
 .race-directory a:active{opacity:.75}
 .race-directory .film-poster{margin-bottom:8px}
 .cinema .race-intro{max-width:44em;font-size:15px;line-height:1.65;margin:0 0 20px}
+.bike-films .film-poster{background:#f6f7f9;padding:4%;aspect-ratio:1.65}
+.bike-films img{object-fit:contain;mix-blend-mode:multiply}
+.bike-films .film-poster:has([src="small/13077.webp"]){padding:0;background:#090909}
+.jerseys{max-width:620px;margin-bottom:22px}
+.jerseys table{width:100%;border-collapse:collapse;font-size:14px}
+.jerseys th,.jerseys td{padding:8px 0;border-bottom:1px solid var(--line);text-align:center}
+.jerseys th:first-child{text-align:left}
+.jerseys thead{color:var(--sub)}
+.jerseys td{width:21%;font-size:12px}
+[data-kit]{display:block;width:30px;height:27px;margin:0 auto 3px;background:#fff;clip-path:polygon(0 19%,33% 0,39% 8%,50% 11%,61% 8%,67% 0,100% 19%,89% 48%,77% 42%,77% 100%,23% 100%,23% 42%,11% 48%);box-shadow:inset 0 -3px #15243a18}
+[data-kit="黄"]{background:#ffcf09}
+[data-kit="粉"]{background:#ff97bf}
+[data-kit="红"]{background:#da3022}
+[data-kit="紫"]{background:#b72b88}
+[data-kit="绿"]{background:#139556}
+[data-kit="蓝"]{background:#206fcf}
+[data-kit="白"]{background:#e5eaf0}
+[data-kit$="点"]{background:radial-gradient(circle,#df271f 1.6px,transparent 1.8px) 0 0/7px 7px,#f0f3f7}
+[data-kit="蓝点"]{background-image:radial-gradient(circle,#1763bc 1.6px,transparent 1.8px)}
+[data-kit="彩虹"]{flex:none;width:44px;height:40px;margin:0;background:linear-gradient(#edf0f4 34%,#2464b0 34% 41%,#e04435 41% 48%,#171e2b 48% 55%,#ffcd00 55% 62%,#249a4b 62% 69%,#edf0f4 69%)}
+.jerseys a,.road-link{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.road-link{font-weight:700;margin-bottom:18px;padding-top:2px}
+.jerseys b,.road-link b{margin-left:auto;color:var(--sub);font-size:20px}
 @media(max-width:760px){
   .race-directory{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}
   .race-directory strong{font-size:16px}
