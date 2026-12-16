@@ -29,6 +29,7 @@ function buildAttributes(rows,domestic){
   let specs
   const groups=['']
   const codes=Buffer.alloc(rows.length)
+  const brakes=[]
   const attributes=rows.map(([cat,,,,,id],index)=>{
     const regional=/^(cn|archive):/.test(id)
     if(!regional&&index%250===0){
@@ -36,6 +37,9 @@ function buildAttributes(rows,domestic){
       specs=JSON.parse(gunzipSync(Buffer.from(encoded,'base64')))
     }
     const spec=regional?null:specs[index%250]
+    const brake=spec?.brakes?.length===1?spec.brakes[0].type:''
+    brakes.push(({'disc-hydraulic':'H','disc-mechanical':'D','coaster-brake':'C',
+      'linear-pull':'R',caliper:'R',cantilever:'R','hydraulic-rim':'R','u-brake':'R'})[brake]||'-')
     const group=spec?.groupset
     if(group?.series){
       const name=[group.manufacturer,group.series,group.electronic?'电变':''].filter(Boolean).join(' ')
@@ -57,7 +61,7 @@ function buildAttributes(rows,domestic){
   }).join('')
   if(groups.length>256)throw Error('套件索引已超出单字节容量')
   fs.writeFileSync('groups.js',`groupNames=${JSON.stringify(groups)}\ngroupCodes=atob('${codes.toString('base64')}')\n`)
-  return {attributes,groups,codes:codes.toString('base64')}
+  return {attributes,groups,codes:codes.toString('base64'),brakes:brakes.join('')}
 }
 function popularityIndex(rows,keyFor){
   const families=new Map(rows.map((row,index)=>[keyFor(row),index]))
@@ -133,8 +137,8 @@ async function build(){
   for(const row of rows){
     if(row[4])for(let year=row[4];year<=(row[9]||row[4]);year++)years.add(year)
   }
-  const {attributes,groups,codes}=buildAttributes(rows,domestic)
-  const catalog=gzipSync(JSON.stringify({rows,domestic,names,groups,codes}))
+  const {attributes,groups,codes,brakes}=buildAttributes(rows,domestic)
+  const catalog=gzipSync(JSON.stringify({rows,domestic,names,groups,codes,brakes}))
   fs.writeFileSync('album.bin',catalog)
   const values={
     catalogVersion:digest(catalog).slice(0,12),

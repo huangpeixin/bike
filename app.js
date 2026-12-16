@@ -670,6 +670,7 @@ async function loadAlbum(){
       if(data.rows.length!==attributes.length||codes.length!==attributes.length)throw Error('图册数据不完整')
       groupNames=data.groups
       groupCodes=codes
+      brakeCodes=data.brakes||''
       return data
     }catch(error){
       if(attempt)throw error

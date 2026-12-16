@@ -104,6 +104,10 @@ dialog.comparison{background:white;padding:0 16px;color:#161c26}
 .pair-row small,.compare-pair small{grid-column:1/-1;color:#617184;font-size:12px}
 .lines{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;position:relative;margin:-10px 0 12px}
 .overview .lines{margin:0;min-width:0}
+.series-intro{max-width:44em;margin:0 0 16px;color:var(--sub);font-size:14px;line-height:1.65;text-wrap:pretty}
+.series-intro:first-child{margin:-4px 0 10px}
+.series-intro+.overview{margin-bottom:4px}
+.overview+.series-intro{margin-top:-6px}
 .overview .lines+[data-compare]{color:var(--foil)}
 .lines button{flex:none;color:var(--sub);min-width:44px;height:44px;padding:0 6px;font-weight:600;border-bottom:2px solid transparent}
 .lines button[aria-pressed=true]{border-color:var(--foil);color:var(--foil)}
