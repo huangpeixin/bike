@@ -660,11 +660,23 @@ async function loadAlbum(){
   }
   for(let attempt=0;attempt<2;attempt++){
     const controller=new AbortController()
-    const timeout=setTimeout(()=>controller.abort(),15000)
+    let timeout
+    const resetTimeout=()=>{
+      clearTimeout(timeout)
+      timeout=setTimeout(()=>controller.abort(),15000)
+    }
+    resetTimeout()
     try{
       const response=await fetch(attempt?`${catalogURL}&retry=${Date.now()}`:catalogURL,{signal:controller.signal})
       if(!response.ok||!response.body)throw Error(`图册请求失败 ${response.status}`)
-      const stream=response.body.pipeThrough(new DecompressionStream('gzip'))
+      resetTimeout()
+      const progress=new TransformStream({
+        transform(chunk,output){
+          resetTimeout()
+          output.enqueue(chunk)
+        }
+      })
+      const stream=response.body.pipeThrough(progress).pipeThrough(new DecompressionStream('gzip'))
       const data=await new Response(stream).json()
       const codes=atob(data.codes)
       if(data.rows.length!==attributes.length||codes.length!==attributes.length)throw Error('图册数据不完整')
