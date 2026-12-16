@@ -409,18 +409,16 @@ function placeBrowseTools(){
     main.prepend(browseTools)
   }
 }
-let albumRoute='#home'
-let filmRoute='#films'
 let tabSwipe
 document.addEventListener('touchstart',event=>{
   tabSwipe=null
   if(event.touches.length!==1||dialog.open||choices.open||sorting.open||window.visualViewport?.scale>1)return
-  if(!event.target.closest('main,.rail')||event.target.closest('details,.strip,.lines,.matching,.screen'))return
-  const filmsActive=header.dataset.mode==='films'
-  if(filmsActive?header.classList.contains('film-detail'):header.dataset.mode!=='browse')return
+  if(!event.target.closest('main,#film-menu')||event.target.closest('details,.strip,.lines,.matching,.screen'))return
+  const active=header.querySelector('[data-mode=browse] #types [aria-pressed=true],[data-mode=films] #film-menu a[aria-current=page]')
+  if(!active)return
   const touch=event.touches[0]
   if(touch.clientX<24||touch.clientX>innerWidth-24)return
-  tabSwipe={touch,route,direction:filmsActive?1:-1}
+  tabSwipe={touch,route,active}
 },{passive:true})
 document.addEventListener('touchmove',event=>{
   if(!tabSwipe)return
@@ -434,13 +432,19 @@ document.addEventListener('touchend',event=>{
   tabSwipe=null
   if(!swipe||swipe.route!==route||event.touches.length||dialog.open||choices.open)return
   const touch=event.changedTouches[0]
-  const distance=(touch.clientX-swipe.touch.clientX)*swipe.direction
+  const delta=touch.clientX-swipe.touch.clientX
+  const distance=Math.abs(delta)
   if(distance<Math.max(48,Math.min(84,innerWidth*.15))||distance<Math.abs(touch.clientY-swipe.touch.clientY)*1.6)return
+  const target=delta<0?swipe.active.nextElementSibling:swipe.active.previousElementSibling
+  if(!target||!target.isConnected)return
   if(event.cancelable)event.preventDefault()
-  history.pushState({from:route},'',swipe.direction===1?albumRoute:filmRoute)
-  render()
+  if(target.matches('button'))target.click()
+  else{
+    history.pushState({from:route},'',target.hash)
+    render()
+  }
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-    main.animate([{transform:`translateX(${-swipe.direction*24}px)`,opacity:.65},{transform:'none',opacity:1}],{duration:190,easing:'ease-out'})
+    main.animate([{transform:`translateX(${-Math.sign(delta)*24}px)`,opacity:.65},{transform:'none',opacity:1}],{duration:190,easing:'ease-out'})
   }
 },{passive:false})
 function render(reset=true){
@@ -449,8 +453,6 @@ function render(reset=true){
   const state=positions.get(route)
   restoreCount=state?.count||0
   renderRoute(reset)
-  if(header.dataset.mode==='browse')albumRoute=route
-  if(header.dataset.mode==='films'&&!header.classList.contains('film-detail'))filmRoute=route
   placeBrowseTools()
   restoreCount=0
   window.scrollTo(0,state?.top||0)
