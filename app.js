@@ -384,6 +384,7 @@ window.addEventListener('scroll',()=>{
   lastTop=top
 },{passive:true})
 const browseTools=document.createElement('section')
+const typeGrid=main.querySelector('.type-grid')
 browseTools.className='browse-tools'
 const filterBar=header.querySelector('.filters')
 function placeBrowseTools(){
@@ -401,12 +402,12 @@ function placeBrowseTools(){
   brandButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>全部品牌'
   browseTools.firstElementChild.append(brandButton)
   browseTools.lastElementChild.append(sorting,refine)
-  const grid=main.querySelector('.cards')
-  if(route==='#home'&&grid?.firstElementChild){
-    grid.classList.add('front-page')
-    grid.firstElementChild.after(browseTools)
-  }else{
-    main.prepend(browseTools)
+  main.prepend(browseTools)
+  if(route==='#home'){
+    browseTools.firstElementChild.remove()
+    brandButton.innerHTML=`<span>${['Giant','Trek','Specialized','Merida Bikes'].map(badge).join('')}</span>全部品牌`
+    typeGrid.append(brandButton)
+    main.prepend(typeGrid)
   }
 }
 let tabSwipe

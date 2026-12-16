@@ -31,6 +31,7 @@ self.addEventListener('activate',event=>{
 })
 
 function isMedia(url){
+  if(url.startsWith(root)&&/^overview\/.+\.webp(?:\?|$)/i.test(url.slice(root.length)))return true
   return url.startsWith(root)&&/^(?:(?:small|badges|photos|covers|archive|china|angles)\/.+\.(?:webp|png|jpe?g|gif|svg|avif)|data\/\d+\.js|viewer\.bundle\.js)(?:\?|$)/i.test(url.slice(root.length))
 }
 let writes=Promise.resolve()

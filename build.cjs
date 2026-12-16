@@ -93,12 +93,40 @@ async function build(){
     const groups=albumSeries(popular(bikes.keys())).slice(0,36)
     ;[bikes,groups.map(items=>[items[0],items.length,seriesYear(items)]),heart,(index,src,count,year)=>seriesMarkup(index,firstPhoto(index,src),count,year),coverPath,thumbnailSource,domesticSpecs,heatOrder,domesticAliases]`,{popularityIndex})
   await buildThumbnails(rows,thumbnailSource)
+  const typeLabels=['公路','山地','砾石','通勤','电助力','折叠','BMX','儿童','货运','旅行','其他']
+  const examples=[60996,5122,67030,12367,10431,8714,30674,38592,12693,23395,4]
+  const overviewDir='overview'
+  fs.mkdirSync(overviewDir,{recursive:true})
+  const overviewTone='#f3f6fa'
+  for(const index of examples){
+    const source=`small/${index}.webp`
+    if(!fs.existsSync(source))throw Error(`车型封面缺少素材 ${source}`)
+    const {data,info}=await sharp(source).flatten({background:overviewTone}).raw().toBuffer({resolveWithObject:true})
+    const background=[243,246,250]
+    let left=info.width,right=0,top=info.height,bottom=0
+    for(let y=0;y<info.height;y++){
+      for(let x=0;x<info.width;x++){
+        const offset=(y*info.width+x)*3
+        if(Math.abs(data[offset]-background[0])+Math.abs(data[offset+1]-background[1])+Math.abs(data[offset+2]-background[2])>42){
+          left=Math.min(left,x)
+          right=Math.max(right,x+1)
+          top=Math.min(top,y)
+          bottom=Math.max(bottom,y+1)
+        }
+      }
+    }
+    if(right-left<info.width*.25||bottom-top<info.height*.18)throw Error(`车型封面无法识别车体 ${source}`)
+    const pad=Math.round(Math.max(right-left,bottom-top)*.045)
+    const crop={left:Math.max(0,left-pad),top:Math.max(0,top-pad),width:Math.min(info.width,right+pad)-Math.max(0,left-pad),height:Math.min(info.height,bottom+pad)-Math.max(0,top-pad)}
+    await sharp(source).flatten({background:overviewTone}).extract(crop)
+      .resize(240,144,{fit:'contain',background:overviewTone})
+      .webp({quality:82,alpha:false}).toFile(`${overviewDir}/${index}.webp`)
+  }
   const ids=firstSeries.map(([index])=>index)
   const firstCards=Object.fromEntries(ids.map(index=>[index,rows[index]]))
   const articles=[]
   for(const [index,count,year] of firstSeries.slice(0,4)){
-    const width=index===ids[0]?960:360
-    const bytes=await sharp(coverPath(index,rows[index])).resize({width,withoutEnlargement:true}).avif({quality:50}).toBuffer()
+    const bytes=await sharp(coverPath(index,rows[index])).resize({width:360,withoutEnlargement:true}).avif({quality:50}).toBuffer()
     articles.push(render(index,'data:image/avif;base64,'+bytes.toString('base64'),count,year))
   }
   const years=new Set()
@@ -114,7 +142,12 @@ async function build(){
     extraSmall:JSON.stringify(fs.readdirSync('small').filter(name=>/^\d+\.webp$/.test(name)).map(name=>parseInt(name,10)).filter(index=>rows[index]&&!thumbnailSource(index,rows[index]))),
     firstSeries:JSON.stringify(firstSeries),
     heatOrder:JSON.stringify(heatOrder),
-    types:['全部','公路','山地','砾石','通勤','电助力','折叠','BMX','儿童','货运','旅行','其他'].map((name,index)=>`<button aria-pressed="${!index}" data-cat="${index?index-1:''}">${name}</button>`).join(''),
+    types:['全部',...typeLabels].map((name,index)=>`<button aria-pressed="${!index}" data-cat="${index?index-1:''}">${name}</button>`).join(''),
+    overview:typeLabels.map((name,cat)=>{
+      const index=examples[cat]
+      if(rows[index]?.[0]!==cat||!fs.existsSync(`small/${index}.webp`))throw Error(`车型封面不匹配 ${name}`)
+      return `<a href="#album?cat=${cat}"><span class="image"><img src="${overviewDir}/${index}.webp" width="240" height="144" alt="" decoding="async"></span>${name}</a>`
+    }).join(''),
     styles:compact(['style.css','album.css','films.css'],'css'),
     attributes,
     scripts:compact(['picks.js','assets.js','card.js','framing.js','films.js','discovery.js','app.js','detail.js'],'js'),
@@ -124,7 +157,7 @@ async function build(){
   }
   const html=read('shell.html').replace(/\{\{(\w+)\}\}/g,(_,key)=>values[key])
   fs.writeFileSync('index.html',html)
-  const assets=['index.html','album.bin','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','icon-maskable.png']
+  const assets=['index.html','album.bin','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','icon-maskable.png',...examples.map(index=>`${overviewDir}/${index}.webp`)]
   const hashes=Object.fromEntries(assets.map(file=>[file,digest(fs.readFileSync(file))]))
   const worker=read('worker.js')
   const version=digest(JSON.stringify(hashes)+worker).slice(0,16)

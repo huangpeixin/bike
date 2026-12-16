@@ -35,7 +35,10 @@
     </div>
     <div id="film-menu" hidden></div>
   </div></header>
-  <main><section class="wrap"><div class="cards front-page" data-first>{{articles}}</div></section></main>
+  <main>
+    <section class="wrap type-grid" aria-label="车型概览">{{overview}}</section>
+    <section class="wrap"><div class="cards" data-first>{{articles}}</div></section>
+  </main>
   <dialog></dialog>
   <dialog id="choices" aria-labelledby="choice-title">
     <div class="choice-head"><h2 id="choice-title">筛选</h2><button aria-label="关闭筛选"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
