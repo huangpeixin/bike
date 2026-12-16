@@ -409,12 +409,48 @@ function placeBrowseTools(){
     main.prepend(browseTools)
   }
 }
+let albumRoute='#home'
+let filmRoute='#films'
+let tabSwipe
+document.addEventListener('touchstart',event=>{
+  tabSwipe=null
+  if(event.touches.length!==1||dialog.open||choices.open||sorting.open||window.visualViewport?.scale>1)return
+  if(!event.target.closest('main,.rail')||event.target.closest('details,.strip,.lines,.matching,.screen'))return
+  const filmsActive=header.dataset.mode==='films'
+  if(filmsActive?header.classList.contains('film-detail'):header.dataset.mode!=='browse')return
+  const touch=event.touches[0]
+  if(touch.clientX<24||touch.clientX>innerWidth-24)return
+  tabSwipe={touch,route,direction:filmsActive?1:-1}
+},{passive:true})
+document.addEventListener('touchmove',event=>{
+  if(!tabSwipe)return
+  const touch=event.touches[0]
+  const vertical=Math.abs(touch.clientY-tabSwipe.touch.clientY)
+  if(vertical>10&&vertical>=Math.abs(touch.clientX-tabSwipe.touch.clientX))tabSwipe=null
+},{passive:true})
+document.addEventListener('touchcancel',()=>{tabSwipe=null})
+document.addEventListener('touchend',event=>{
+  const swipe=tabSwipe
+  tabSwipe=null
+  if(!swipe||swipe.route!==route||event.touches.length||dialog.open||choices.open)return
+  const touch=event.changedTouches[0]
+  const distance=(touch.clientX-swipe.touch.clientX)*swipe.direction
+  if(distance<Math.max(48,Math.min(84,innerWidth*.15))||distance<Math.abs(touch.clientY-swipe.touch.clientY)*1.6)return
+  if(event.cancelable)event.preventDefault()
+  history.pushState({from:route},'',swipe.direction===1?albumRoute:filmRoute)
+  render()
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    main.animate([{transform:`translateX(${-swipe.direction*24}px)`,opacity:.65},{transform:'none',opacity:1}],{duration:190,easing:'ease-out'})
+  }
+},{passive:false})
 function render(reset=true){
   remember()
   route=location.hash||'#home'
   const state=positions.get(route)
   restoreCount=state?.count||0
   renderRoute(reset)
+  if(header.dataset.mode==='browse')albumRoute=route
+  if(header.dataset.mode==='films'&&!header.classList.contains('film-detail'))filmRoute=route
   placeBrowseTools()
   restoreCount=0
   window.scrollTo(0,state?.top||0)
