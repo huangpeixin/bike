@@ -25,11 +25,44 @@ async function buildThumbnails(rows,source){
   await Promise.all(Array.from({length:4},resize))
 }
 
+function storyDetails(rows,families){
+  const details={}
+  for(const family of families.values()){
+    const ordered=family.slice().sort((left,right)=>(rows[left.index][4]||Infinity)-(rows[right.index][4]||Infinity))
+    const key=family[0].index
+    const changes=[
+      ['rings',(first,last)=>first.rings>1&&last.rings===1&&last.speeds>=9],
+      ['travel',(first,last)=>Math.abs(first.travel-last.travel)>=20],
+      ['width',(first,last)=>Math.abs(first.width-last.width)>=5],
+      ['speeds',(first,last)=>last.speeds-first.speeds>=2&&first.rings===last.rings]
+    ]
+    for(const [field,changed] of changes){
+      const first=ordered.find(item=>item[field]&&rows[item.index][4])
+      if(!first)continue
+      const start=rows[first.index]
+      const last=ordered.findLast(item=>item[field]&&rows[item.index][4]>(start[9]||start[4])&&
+        rows[item.index][0]===start[0]&&rows[item.index][8]===start[8]&&changed(first,item))
+      if(!last)continue
+      details[key]=[field,first.index,first[field],last.index,last[field],last.speeds]
+      break
+    }
+    if(details[key])continue
+    for(const field of ['internal','climb','travel','torque','width','speeds','bar']){
+      const example=ordered.find(item=>item[field])
+      if(!example)continue
+      details[key]=[field,example.index,example[field]]
+      break
+    }
+  }
+  return details
+}
 function buildAttributes(rows,domestic){
   let specs
   const groups=['']
   const codes=Buffer.alloc(rows.length)
   const brakes=[]
+  const families=new Map()
+  const between=(value,min,max)=>Number.isInteger(value)&&value>=min&&value<=max?value:0
   const attributes=rows.map(([cat,,,,,id],index)=>{
     const regional=/^(cn|archive):/.test(id)
     if(!regional&&index%250===0){
@@ -37,6 +70,23 @@ function buildAttributes(rows,domestic){
       specs=JSON.parse(gunzipSync(Buffer.from(encoded,'base64')))
     }
     const spec=regional?null:specs[index%250]
+    const key=rows[index][1]+'\0'+rows[index][2]
+    if(!families.has(key))families.set(key,[])
+    const wheel=spec?.wheels?.length===1?spec.wheels[0]:null
+    const rings=between(spec?.gearing?.front?.length,1,3)
+    const speeds=Number(spec?.drivetrain?.find(part=>/^\d+-rear$/.test(part))?.split('-')[0])
+    const hub=spec?.drivetrain?.find(part=>/^\d+-internal-rear$/.test(part))
+    const small=between(Math.min(...(spec?.gearing?.front||[])),18,50)
+    const large=between(Math.max(...(spec?.gearing?.rear||[])),20,54)
+    families.get(key).push({
+      index,rings,speeds:rings?between(speeds,5,14):0,
+      internal:between(parseInt(hub,10),2,14),
+      climb:small&&large>small&&speeds>=7&&[0,1,2,9].includes(cat)?[small,large]:null,
+      bar:!spec?.frame?.material&&({'horizontal':1,drop_bar:2,rearward:3})[spec?.handlebar_type],
+      width:between(wheel?.tire_width,18,130),
+      travel:between(spec?.suspension?.front?.travel,20,220),
+      torque:between(spec?.motors?.[0]?.max_torque,15,180)
+    })
     const brake=spec?.brakes?.length===1?spec.brakes[0].type:''
     brakes.push(({'disc-hydraulic':'H','disc-mechanical':'D','coaster-brake':'C',
       'linear-pull':'R',caliper:'R',cantilever:'R','hydraulic-rim':'R','u-brake':'R'})[brake]||'-')
@@ -61,7 +111,7 @@ function buildAttributes(rows,domestic){
   }).join('')
   if(groups.length>256)throw Error('套件索引已超出单字节容量')
   fs.writeFileSync('groups.js',`groupNames=${JSON.stringify(groups)}\ngroupCodes=atob('${codes.toString('base64')}')\n`)
-  return {attributes,groups,codes:codes.toString('base64'),brakes:brakes.join('')}
+  return {attributes,groups,codes:codes.toString('base64'),brakes:brakes.join(''),details:storyDetails(rows,families)}
 }
 function popularityIndex(rows,keyFor){
   const families=new Map(rows.map((row,index)=>[keyFor(row),index]))
@@ -137,8 +187,8 @@ async function build(){
   for(const row of rows){
     if(row[4])for(let year=row[4];year<=(row[9]||row[4]);year++)years.add(year)
   }
-  const {attributes,groups,codes,brakes}=buildAttributes(rows,domestic)
-  const catalog=gzipSync(JSON.stringify({rows,domestic,names,groups,codes,brakes}))
+  const {attributes,groups,codes,brakes,details}=buildAttributes(rows,domestic)
+  const catalog=gzipSync(JSON.stringify({rows,domestic,names,groups,codes,brakes,details}))
   fs.writeFileSync('album.bin',catalog)
   const values={
     catalogVersion:digest(catalog).slice(0,12),

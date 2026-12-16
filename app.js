@@ -671,6 +671,7 @@ async function loadAlbum(){
       groupNames=data.groups
       groupCodes=codes
       brakeCodes=data.brakes||''
+      storyFacts=data.details||{}
       return data
     }catch(error){
       if(attempt)throw error
