@@ -41,7 +41,15 @@ const filmSources={
   BV14Xaoe2ERV:[47,1,'92161df05b18a60d5fa0c64449119090d6a22bbe'],
   BV1kZ4deREx8:[176,0,'60c9c47425f4a866486290aba651e4e9fc9f5385']
 }
-const picksForKids={
+const featuredFilms=[
+  ['', ['BV1A64y1n7ex','BV1fV411x72a','BV1xtf3Y8Eh1']],
+  ['一分钟看懂比赛',['BV1HE421w7Ma','BV1BM4m117d4','BV1xysUeeEiF']],
+  ['沿路看风景',['BV18KyazeEwA','VIDECD4q9t1gzngiqaJmsYr9250820','xpc-11594292']],
+  ['第一辆车，从选到骑',['BV1yg4y197wj','BV1ALY4esE1w','BV1tr4y1P77R']],
+  ['公路、山地和砾石',['BV1Fr421W7dU','BV1f94y1P75i','BV1Re4y1C7yg']],
+  ['骑车的人',['BV1AN4y1F7yu','BV1hB4y197q9','xpc-13086222']]
+]
+const filmCaptions={
   BV1HE421w7Ma:'摩托车离开赛道，冲刺就要开始了。',
   BV1G64y167Gu:'CLUB100 · 看赛道猜项目。',
   VIDEetohyJTRq0XR8kqSJKVx260930:'央视网 · 小轮车冠军专访 ↗',
@@ -200,6 +208,8 @@ const bikeFeatures=[
     ['BV1jb4y1G7rn',716,2,'b6698cefc929cabd7a28f10f0023b06493967db5','骑得远，也能坐得舒服吗？','CLUB100','看看骑第五代 Defy 时，上半身趴得有多低。再看看它的轮胎有多宽。']]],
   ['Soloist','Cervélo',12643,'Cervélo',[
     ['BV1AZCvzYEod',647,0,'1e328b07b66abf24f60d2fa9e3b99a19a3dfce83','有了 S5 和 R5，为什么还要做 Soloist？','CLUB100','先找车把下方的线，再看车架的形状。它和 S5 哪些地方不同？']]],
+  ['Rockrider RACE','Decathlon',null,'迪卡侬 · 山地',[]],
+  ['Triban GRVL','Decathlon',null,'迪卡侬 · 砾石',[]],
   ['Langma','Liv',38744,'Liv',[
     ['BV1ySvBBKEzr',534,2,'0f8a90e85882030165c4a75221075ce1f0d00bed','从车架开始装一辆 Langma','CLUB100','留意技师装车的顺序。车把、座管和轮子，哪一个先装上去？']]]
 ]
@@ -276,9 +286,6 @@ for(const [stage,seconds,image,number,guide] of giroHighlights){
     cover:`https://rcs-platform.morescreens.eu/${image}/medium/giro-ditalia-2026-stage-${stage}-daily-${number}-thumbnail.jpg`})
   filmGuides[id]=guide
 }
-for(const item of films){
-  if(item.kind==='器材'&&!item.series)item.kind='入门'
-}
 function seriesFilms(brand,series,line){
   if(filmBrands.get(series)!==brand)return ''
   const exact=line&&films.some(item=>item.series===series&&item.line===line)
@@ -289,7 +296,8 @@ function filmHash(params,id){
   if(id)query.set('play',id)
   return '#films'+(query.size?'?'+query:'')
 }
-const filmTopics={精选:'',看比赛:'赛事',认车手:'车手',学知识:'入门',看单车:'器材'}
+const filmTopics=['精选','赛事','装备','骑行','极限','教学','人物','探索']
+const oldTopics={器材:'装备',单车:'装备',技巧:'教学',车手:'人物',入门:'探索'}
 const raceIntros={
   场地:'同一条椭圆跑道，有时比谁冲得快，有时比哪队配合得好，还有的比赛要一圈圈攒分。',
   公路:'环法、环意、环西都分很多天比。每天有赛段冠军，所有赛段累计用时最少的人拿总冠军。',
@@ -299,12 +307,6 @@ const raceIntros={
   砾石:'一条赛道里可能有公路、碎石和土路。看车手遇到松动的石子时，怎样换一条更稳的路线。',
   铁三:'先游泳，再骑车，最后跑步。换鞋和拿车的时间，也算在比赛里。',
   攀爬:'车手要骑过一道道障碍，尽量只让轮胎碰到地面和障碍物。看看他们怎样稳住车身。'
-}
-const learningQuestions={
-  奥运会:'奥运会上有哪些自行车比赛？',装备:'车和装备是怎么设计的？',
-  场地:'场地车怎么起步和接力？',公路:'环法和车队是怎么运转的？',小轮车:'小轮车怎样起跳和出发？',
-  山地:'山地赛道怎么选路线？',越野:'泥地里怎么比赛？',铁三:'游泳和骑车怎么衔接？',
-  砾石:'碎石路上怎么骑？',攀爬:'没有车座怎么保持平衡？'
 }
 const racePrograms=[
   ['场地','场地车','在椭圆跑道上比什么？','BV1HE421w7Ma',[
@@ -321,9 +323,11 @@ const racePrograms=[
     ['五大古典赛 · 一天决胜负',['BV1ut42157nZ','BV11q421A7HK','BV1D44y147DQ','BV12LLnzoEsx','BV1DZtLe4ErE']],
     ['冲刺与爬坡',['BV1SS411c7Ay','BV1ww4m1Y7WP','BV1tE421P7Yp','BV1aGgxziEEz','BV1gxpCesEXu']],
     ['和时间赛跑',['BV1xysUeeEiF','BV18V4y197ts']],
-    ['单日赛',['BV1doo5YnEpq','BV1vr4y1J7EP','BV1Xk4y1U7A4','BV1KJ4m1s7G5','BV1kZ4deREx8']]]],
+    ['单日赛',['BV1doo5YnEpq','BV1vr4y1J7EP','BV1Xk4y1U7A4','BV1KJ4m1s7G5','BV1kZ4deREx8']],
+    ['国内赛场',['BV1xtf3Y8Eh1']]]],
   ['山地','山地车','上山和下山怎么比？','BV1HVKazxE1o',[
     ['认识山地赛',['BV1Cf1KBTE6o','BV12a19YSE2f']],
+    ['国内赛场',['VIDEiojD54AwUxTgfCbbtVzb261102']],
     ['越野和耐力赛',['BV1wy411e7no','BV1R94y177ph']],
     ['亚运会越野赛',['VIDE7Z539arpDKYg5RiALALV260925','VIDEMrD63Dvv8f7DRSjfp812260924']],
     ['从雪山冲下来',['BV1HVKazxE1o','BV1kFKqzzEaE','BV1My411B7fp']]]],
@@ -344,8 +348,68 @@ const racePrograms=[
     ['认识攀爬车',['BV13P4y1b7W8']],
     ['岩石上的平衡',['BV1Nqw1eAEns']]]]
 ].map(([sport,name,question,poster,sections])=>({sport,name,question,poster,sections}))
-const filmById=new Map(films.map(item=>[item.id,item]))
 const programFor=item=>racePrograms.find(program=>program.sections.some(([,ids])=>ids.includes(item.id)))
+for(const item of films){
+  if(item.kind==='入门'&&programFor(item))item.kind='赛事'
+  else item.kind=oldTopics[item.kind]||item.kind
+  if(item.kind==='装备')item.section=item.series?'车系':'实车与装备'
+  if(item.kind==='人物')item.section=({公路:'公路车手',山地:'山地车手'})[item.sport]||'场地与技巧车手'
+  if(item.kind==='探索')item.section='认识自行车'
+}
+for(const {guide,...item} of filmSelection){
+  if(guide)filmGuides[item.id]=guide
+  item.kind=oldTopics[item.kind]||item.kind
+  films.push(item)
+}
+const filmById=new Map(films.map(item=>[item.id,item]))
+for(const [kind,section,ids] of [
+  ['骑行','山野第一视角',['BV1Sj3XzrEhe','BV12a19YSE2f','BV1fN9qYkEw2']],
+  ['探索','骑行原理',['BV1Qv411w7Da','BV1zzAczxEMx','BV1NgWAeKEpo']],
+  ['探索','动手实验',['BV1mXaoe1EWu','BV1LVWLeXEz1','BV1ArvaBEEEP']],
+  ['探索','单车往事',['BV19K4y127dq','BV1oP41127CH','BV1Ag411M7Le']],
+  ['探索','赛场幕后',['BV19K421Y7b5','BV1bE421N7Th','BV12Nhwz1EQd']]
+]){
+  for(const id of ids)Object.assign(filmById.get(id),{kind,section})
+}
+let filmRequest
+let filmReady=false
+let filmFailed=false
+function registerFilmLibrary(items){
+  if(filmReady)return
+  const features=new Map()
+  for(const item of items){
+    if(filmById.has(item.id))continue
+    item.subtitle=item.external?item.author+' ↗':item.author
+    films.push(item)
+    filmById.set(item.id,item)
+    if(item.feature){
+      if(!features.has(item.feature))features.set(item.feature,[])
+      features.get(item.feature).push(item.id)
+    }
+  }
+  featuredFilms.splice(1,0,...features)
+  filmReady=true
+}
+function requestFilms(){
+  if(filmRequest)return
+  filmRequest=scriptFile(filmLibraryURL).then(()=>{
+    if(!filmReady)throw Error('片库没有加载完成')
+  }).catch(()=>{filmFailed=true}).finally(()=>{
+    filmRequest=null
+    if(route.startsWith('#films'))renderFilms()
+  })
+}
+function filmDirectory(key,label){
+  const counts=new Map()
+  for(const item of films){
+    const name=item[key]
+    if(name)counts.set(name,(counts.get(name)||0)+1)
+  }
+  const groups=[...counts].filter(([,count])=>count>=3).sort((left,right)=>right[1]-left[1])
+  if(!groups.length)return ''
+  return `<details class="film-index"><summary>${label} · ${groups.length}</summary><div class="film-names">${groups.map(([name,count])=>
+    `<a href="${filmHash({[key]:name})}">${escapeText(name)} <span>${count}</span></a>`).join('')}</div></details>`
+}
 function raceDirectory(){
   return `<div class="race-directory">${racePrograms.map(({sport,name,question,poster})=>
     `<a href="${filmHash({category:'赛事',event:sport})}">
@@ -354,7 +418,7 @@ function raceDirectory(){
 }
 function bikeDirectory(){
   return `<div class="race-directory bike-films">${bikeFeatures.map(([series,,index,label])=>
-    `<a href="${filmHash({series})}"><div class="film-poster"><img src="small/${index}.webp" alt=""></div>
+    `<a href="${filmHash({series})}"><div class="film-poster"><img loading="lazy" referrerpolicy="no-referrer" src="${index==null?filmCover(films.find(item=>item.series===series)):`small/${index}.webp`}" alt=""></div>
     <strong>${series}</strong><p>${label}</p></a>`).join('')}</div>`
 }
 function jerseyGuide(){
@@ -379,44 +443,89 @@ function programList(program,params){
     return filmTile(item,params,item.subtitle)
   }).join('')}</div>`).join('')
 }
+function filmCover(item){
+  return item.id.startsWith('BV')?item.cover+'@640w_360h_1c.webp':item.cover
+}
 function filmTile(item,params,caption){
   const duration=Math.floor(item.seconds/60)+':'+String(item.seconds%60).padStart(2,'0')
-  const cover=item.id.startsWith('BV')?item.cover+'@640w_360h_1c.webp':item.cover
+  const cover=filmCover(item)
   return `<a class="film-tile" data-film="${item.id}" href="${item.external||filmHash(params,item.id)}" ${item.external?'target="_blank" rel="noopener noreferrer"':''}>
     <div class="film-poster"><img loading="lazy" decoding="async" alt="" referrerpolicy="no-referrer" src="${cover}"><time>${duration}</time></div>
-    <div><strong>${item.title}</strong><p>${caption||item.sport+' · '+item.subtitle}</p></div></a>`
+    <div><strong>${escapeText(item.title)}</strong><p>${escapeText(caption||item.sport+' · '+item.subtitle)}</p></div></a>`
 }
-function filmList(items,params,groupBy,featured=false){
-  if(!groupBy)return `<div class="film-grid">${items.map(item=>filmTile(item,params,featured&&picksForKids[item.id])).join('')}</div>`
+function filmList(items,params){
+  return `<div class="film-grid">${items.map(item=>filmTile(item,params,filmCaptions[item.id])).join('')}</div>`
+}
+function filmGroups(items){
   const groups=new Map()
   for(const item of items){
-    const key=item[groupBy]
+    const key=item.section||item.sport
     if(!groups.has(key))groups.set(key,[])
     groups.get(key).push(item)
   }
-  return [...groups].map(([name,group])=>`<h2>${groupBy==='sport'?learningQuestions[name]||name:name}</h2>
-    <div class="film-grid">${group.map(item=>filmTile(item,params,groupBy==='sport'&&item.subtitle)).join('')}</div>`).join('')
+  return [...groups].sort((left,right)=>right[1].length-left[1].length)
+}
+function filmSections(items,params){
+  return filmGroups(items).map(([name,group])=>{
+    const link=group.length>3?`<a href="${filmHash({...params,section:name})}">全部 ${group.length} ›</a>`:''
+    return `<h2>${escapeText(name)}${link}</h2>`+filmList(group.slice(0,3),{...params,section:name})
+  }).join('')
+}
+function filmPages(items,params,query){
+  const pages=Math.ceil(items.length/24)
+  const page=Math.max(1,Math.min(pages,parseInt(query.get('page'),10)||1))
+  const target=number=>filmHash({...params,page:number})
+  const links=pages>1?`<nav class="film-pages">
+    ${page>1?`<a href="${target(page-1)}">上一页</a>`:'<span></span>'}
+    <span>${page} / ${pages}</span>
+    ${page<pages?`<a href="${target(page+1)}">下一页</a>`:'<span></span>'}
+  </nav>`:''
+  return filmList(items.slice((page-1)*24,page*24),{...params,page})+links
+}
+function filmSearch(text){
+  return `<form class="film-search"><input name="q" type="search" aria-label="搜索全部视频" maxlength="60"
+    placeholder="搜车系、车手、赛事或作者" value="${escapeText(text)}"><button>搜索</button></form>`
+}
+function filmHighlights(){
+  return featuredFilms.map(([title,ids])=>(title?`<h2>${title}${ids.length>3?`<a href="${filmHash({feature:title})}">全部 ${ids.length} ›</a>`:''}</h2>`:'')+
+    `<div class="film-grid">${ids.slice(0,3).map(id=>{
+      const item=filmById.get(id)
+      return filmTile(item,{},`${item.kind} · ${filmCaptions[id]||item.subtitle}`)
+    }).join('')}</div>`).join('')
 }
 function renderFilms(){
   const query=new URLSearchParams(route.split('?')[1])
   const menu=document.querySelector('#film-menu')
+  if(!filmReady&&!filmFailed){
+    menu.replaceChildren()
+    main.innerHTML='<section class="wrap cinema" role="status">正在加载视频…</section>'
+    requestFilms()
+    return
+  }
+  const searchText=(query.get('q')||'').trim().slice(0,60)
+  const feature=featuredFilms.find(([name])=>name&&name===query.get('feature'))
   const scope=['series','race','rider'].find(key=>query.has(key)&&films.some(item=>item[key]===query.get(key)))
   const group=scope?query.get(scope):''
   const pool=scope?films.filter(item=>item[scope]===group):films
   const line=scope==='series'&&pool.some(item=>item.line===query.get('line'))?query.get('line'):''
-  const category=scope?'':query.get('category')
+  const topic=query.get('category')
+  const category=scope?'':Object.hasOwn(oldTopics,topic)?oldTopics[topic]:topic
+  const sport=!filmTopics.includes(category)&&films.some(item=>item.sport===category)?category:''
   const racing=category==='赛事'
   const program=racing&&racePrograms.find(entry=>entry.sport===query.get('event'))
-  const matches=pool.filter(item=>{
+  const list=pool.filter(item=>{
     if(scope)return !line||item.line===line
-    if(category==='车手')return item.rider
-    return item.kind===category||item.sport===category
+    return sport?item.sport===sport:item.kind===category
   })
-  const sport=films.some(item=>item.sport===category)?category:''
-  const featured=!scope&&!matches.length
-  const list=featured?Object.keys(picksForKids).map(id=>filmById.get(id)):matches
-  const params=scope?{[scope]:group,...(line?{line}:{})}:matches.length?{category}:{}
+  const section=query.get('section')
+  const subset=section&&list.filter(item=>(item.section||item.sport)===section)
+  const featured=!scope&&!list.length
+  const params=scope?{[scope]:group,...(line?{line}:{})}:list.length?{category}:{}
   if(program)params.event=program.sport
+  if(subset?.length)params.section=section
+  if(feature)params.feature=feature[0]
+  if(searchText)params.q=searchText
+  if(query.has('page'))params.page=query.get('page')
   const requested=filmById.get(query.get('play'))
   const active=requested?.external?null:requested
   const historyLength=history.length
@@ -425,11 +534,12 @@ function renderFilms(){
       const playerSteps=active?.embed?Math.max(0,history.length-historyLength):0
       return history.go(-1-playerSteps)
     }
-    location.replace(filmHash(active?params:program?{category:'赛事'}:scope==='series'?{category:'器材'}:{}))
+    const parent={series:'装备',rider:'人物',race:'赛事'}[scope]
+    location.replace(filmHash(active?params:program||subset?.length?{category}:parent?{category:parent}:{}))
   }
-  const heading=active?.series||program?.name||active?.sport||sport||`${group} ${line}`.trim()
+  const heading=active?.series||program?.name||active?.sport||feature?.[0]||(subset?.length&&section)||sport||`${group} ${line}`.trim()
   menu.innerHTML=heading?`<button aria-label="返回"><svg viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></svg></button><strong>${escapeText(heading)}</strong>`:
-    Object.entries(filmTopics).map(([label,value])=>`<a href="${filmHash(value?{category:value}:{})}" aria-current="${value===(params.category||'')?'page':'false'}">${label}</a>`).join('')
+    filmTopics.map(label=>`<a href="${filmHash(label==='精选'?{}:{category:label})}" aria-current="${label===(params.category||'精选')?'page':'false'}">${label}</a>`).join('')
   if(menu.firstElementChild.matches('button'))menu.firstElementChild.onclick=back
   header.classList.toggle('film-detail',!!heading)
   let content
@@ -440,18 +550,47 @@ function renderFilms(){
       .sort((left,right)=>filmAffinity(right,active)-filmAffinity(left,active))
     const remaining=[...new Set([...next,...related])].slice(0,2)
     content=filmPlayer(active,program)+(remaining.length?'<h2>接着看</h2>'+filmList(remaining,program?params:active.series?{series:active.series}:{}):'')
-  }else if(category==='器材'){
-    content=bikeDirectory()
+  }else if(searchText){
+    const words=searchText.toLowerCase().split(/\s+/)
+    const results=films.filter(item=>{
+      const text=[item.title,item.author,item.subtitle,item.section,item.kind,item.sport,item.series,filmBrands.get(item.series),item.rider,item.race,item.feature].join(' ').toLowerCase()
+      return words.every(word=>text.includes(word))
+    })
+    content=`<h2>搜索结果 · ${results.length}<a href="#films">清除</a></h2>`+
+      (results.length?filmPages(results,{q:searchText},query):'<p>没有找到相关视频，换个关键词试试。</p>')
+  }else if(feature){
+    content=filmList(feature[1].map(id=>filmById.get(id)),params)
+  }else if(subset?.length){
+    content=filmPages(subset,params,query)
+  }else if(featured){
+    content=filmHighlights()
+  }else if(category==='装备'){
+    content='<details class="film-index"><summary>按车系看 · '+filmBrands.size+'</summary>'+bikeDirectory()+'</details>'+
+      filmSections(list,params)
   }else if(racing){
-    content=program?programList(program,params):raceDirectory()
+    content=program?programList(program,params):
+      `<details class="film-index"><summary>比赛项目 · ${racePrograms.length}</summary>`+
+      `<a class="road-link" href="${filmHash({category:'赛事',event:'公路'})}"><i data-kit="彩虹"></i>三大环赛、彩虹衫与五大古典赛 <b>›</b></a>`+raceDirectory()+'</details>'+
+      filmDirectory('race','按赛事看')+filmSections(list,params)
+  }else if(category==='人物'){
+    content=filmDirectory('rider','按车手看')+filmSections(list,params)
   }else if(scope==='series'){
     content=filmList(list.sort((left,right)=>Number(!!left.line)-Number(!!right.line)),params)
-  }else if(category==='入门'){
-    const road=filmHash({category:'赛事',event:'公路'})
-    content=`<a class="road-link" href="${road}"><i data-kit="彩虹"></i>三大环赛、彩虹衫与五大古典赛 <b>›</b></a>`+
-      filmList(list.sort((left,right)=>Number(right.sport==='奥运会')-Number(left.sport==='奥运会')),params,'sport')
-  }else content=filmList(list,params,category==='车手'?'rider':'',featured)
-  main.innerHTML=`<section class="wrap cinema">${content}</section>`
+  }else if(scope||sport)content=filmPages(list,params,query)
+  else content=filmSections(list,params)
+  const retry=filmFailed?'<button class="film-retry">扩展片库加载失败，点此重试</button>':''
+  main.innerHTML=`<section class="wrap cinema">${retry}${heading?'':filmSearch(searchText)}<div>${content}</div></section>`
+  const form=main.querySelector('.film-search')
+  if(form)form.onsubmit=event=>{
+    event.preventDefault()
+    const text=form.elements.q.value.trim()
+    history.pushState({from:route},'',filmHash(text?{q:text}:{}))
+    render()
+  }
+  if(filmFailed)main.querySelector('.film-retry').onclick=()=>{
+    filmFailed=false
+    renderFilms()
+  }
   if(active)bindFilmFullscreen(main.querySelector('.film-stage'))
 }
 function bindFilmFullscreen(stage){
@@ -481,7 +620,8 @@ function bindFilmFullscreen(stage){
   }
 }
 function filmAffinity(item,active){
-  return 2*Number(item.sport===active.sport)+Number(item.kind===active.kind)+
+  return 2*Number(item.sport===active.sport)+2*Number(item.kind===active.kind)+
+    3*Number(!!active.section&&active.section===item.section&&active.section!=='车系')+
     ['rider','race','series'].filter(key=>active[key]&&active[key]===item[key]).length*3
 }
 function filmPlayer(item,currentProgram){
@@ -498,12 +638,12 @@ function filmPlayer(item,currentProgram){
   const original=item.original||`https://www.bilibili.com/video/${item.id}/`
   return `<div class="screen">
     <div class="film-stage">
-      <iframe src="${embed}" title="${item.title}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
+      <iframe src="${embed}" title="${escapeText(item.title)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
       <button class="film-expand" aria-label="全屏" aria-pressed="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></svg>
       </button>
     </div>
-    <h1>${item.title}</h1><p class="guide">${filmGuides[item.id]}</p>
-    <div class="film-links">${links.join('')}<a target="_blank" rel="noopener noreferrer" href="${original}">${item.author||'B站原片'} ↗</a></div>
+    <h1>${escapeText(item.title)}</h1><p class="guide">${escapeText(filmGuides[item.id]||item.kind+' · '+item.section)}</p>
+    <div class="film-links">${links.join('')}<a target="_blank" rel="noopener noreferrer" href="${original}">${escapeText(item.author||'B站原片')} ↗</a></div>
   </div>`
 }

@@ -63,7 +63,7 @@ header:is([data-mode=search],[data-mode=detail]) #types,header[data-mode=films] 
 #film-menu{display:flex;position:relative;align-items:center;overflow:auto;scrollbar-width:none;width:100%;gap:20px}
 #film-menu a,#film-menu button,.watch-series,.film-links a{flex:none;display:inline-flex;align-items:center;min-height:44px;color:var(--sub);font-weight:600}
 #film-menu:has(a){gap:clamp(0px,3vw - 10px,20px);justify-content:space-between;max-width:520px;align-self:flex-start}
-#film-menu a{min-width:44px;justify-content:center;font-size:clamp(14px,4vw,16px)}
+#film-menu a{min-width:min(44px,12%);justify-content:center;font-size:clamp(14px,4vw,16px)}
 #film-menu [aria-current=page]{color:var(--foil);box-shadow:inset 0 -2px currentColor}
 #film-menu button{width:44px;justify-content:center}
 #film-menu strong{flex:1;text-align:center;padding-right:64px;font-size:17px}
@@ -73,7 +73,22 @@ header:is([data-mode=search],[data-mode=detail]) #types,header[data-mode=films] 
 .film-poster img{object-fit:cover;mix-blend-mode:normal}
 .film-poster:not(:has(img)):before{content:"▶";position:absolute;inset:0;display:grid;place-items:center;color:var(--sub);font-size:22px}
 .film-poster time{position:absolute;right:6px;bottom:6px;padding:3px 5px;border-radius:4px;background:#071423cc;color:white;font:600 12px Arial}
-.film-tile strong{font-size:17px;line-height:1.4;text-wrap:balance}
+.film-tile strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere;font-size:17px;line-height:1.4;text-wrap:balance}
+.film-tile>div:last-child{min-width:0}
+.film-tile p{overflow-wrap:anywhere}
+.film-search{display:flex;align-items:center;margin-bottom:18px;border-radius:9px;background:#f2f5f9}
+.film-search input{flex:1;min-width:0;border:0;background:none;padding:10px 12px;font:inherit;font-size:16px;color:var(--paper)}
+.film-search button,.film-pages a,.film-retry{min-height:44px;color:var(--foil);padding:0 14px;font-size:14px;font-weight:600}
+.film-index{margin-bottom:16px;border-bottom:1px solid var(--line)}
+.film-index summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;cursor:pointer;font-weight:700}
+.film-index summary:after{content:"⌄";color:var(--foil)}
+.film-index[open] summary:after{transform:rotate(180deg)}
+.film-index[open]{padding-bottom:18px}
+.film-names{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));column-gap:16px}
+.film-names a{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:14px}
+.film-names span{font-size:12px;color:var(--sub)}
+.film-pages{display:flex;align-items:center;justify-content:space-between;margin-top:22px;border-top:1px solid var(--line);color:var(--sub);font-size:14px}
+.film-pages a{display:flex;align-items:center}
 .cinema p{font-size:13px;color:var(--sub);margin-top:5px;line-height:1.5}
 .screen{max-width:800px;margin:0 auto 20px}
 .film-stage{position:relative;aspect-ratio:16/9;background:#101620;border-radius:10px;overflow:hidden}
@@ -94,8 +109,9 @@ html:has(.film-wide),body:has(.film-wide){overflow:hidden}
 .film-links{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;border-bottom:1px solid var(--line)}
 .film-links a{color:var(--foil)}
 .film-links a:last-child{margin-left:auto;color:var(--sub);font-size:13px}
-.cinema h2{font-size:17px;letter-spacing:0;margin-bottom:14px}
-.film-grid+h2{margin-top:24px;border-top:1px solid var(--line);padding-top:18px}
+.cinema h2{display:flex;align-items:center;justify-content:space-between;font-size:17px;letter-spacing:0;margin-bottom:14px}
+.cinema h2 a{font-size:14px;font-weight:500;color:var(--foil);padding:10px 0;margin:-10px 0}
+.film-grid+h2,.bike-films+h2{margin-top:24px;border-top:1px solid var(--line);padding-top:18px}
 .race-directory{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px 18px}
 .race-directory strong{display:block;font-size:18px}
 .race-directory p{font-size:14px;margin-top:3px}

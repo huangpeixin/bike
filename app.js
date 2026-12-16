@@ -653,7 +653,7 @@ function showAlbumRetry(){
   main.prepend(retry)
 }
 async function loadAlbum(){
-  if(!window.DecompressionStream){
+  if(location.protocol==='file:'||!window.DecompressionStream){
     await Promise.all([scriptFile('catalog.js',true),scriptFile('china.js?v=8',true),scriptFile('archive.js?v=1',true),scriptFile('groups.js?v=2',true).catch(()=>{})])
     prepareCatalog(bikes,domesticSpecs)
     return {rows:bikes,domestic:domesticSpecs,names:domesticAliases}

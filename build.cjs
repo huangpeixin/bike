@@ -191,6 +191,7 @@ async function build(){
   const catalog=gzipSync(JSON.stringify({rows,domestic,names,groups,codes,brakes,details}))
   fs.writeFileSync('album.bin',catalog)
   const values={
+    filmVersion:digest(read('film-library.js')).slice(0,12),
     catalogVersion:digest(catalog).slice(0,12),
     heart,
     extraSmall:JSON.stringify(fs.readdirSync('small').filter(name=>/^\d+\.webp$/.test(name)).map(name=>parseInt(name,10)).filter(index=>rows[index]&&!thumbnailSource(index,rows[index]))),
@@ -204,7 +205,7 @@ async function build(){
     }).join(''),
     styles:compact(['style.css','album.css','films.css'],'css'),
     attributes,
-    scripts:compact(['picks.js','assets.js','card.js','framing.js','films.js','discovery.js','app.js','detail.js'],'js'),
+    scripts:compact(['picks.js','assets.js','card.js','framing.js','film-selection.js','films.js','discovery.js','app.js','detail.js'],'js'),
     firstCards:JSON.stringify(firstCards).replace(/</g,'\\u003c'),
     articles:articles.join(''),
     allYears:JSON.stringify([...years].sort((left,right)=>right-left))
