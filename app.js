@@ -214,12 +214,8 @@ function continuous(grid,items,markup){
 }
 function cards(results,exact,context=''){
   albumGroups=null
-  activeBikes=results.sort((left,right)=>exact&&Number(exact.has(right))-Number(exact.has(left))||yearOrder(left,right))
-  continuous(main.querySelector('.cards'),activeBikes,(index,position)=>{
-    const previous=activeBikes[position-1]
-    const newYear=context&&(position===0||modelYear(previous)!==modelYear(index))
-    return cardMarkup(index,photo(index,true,true),newYear,shortGroup(index),context)
-  })
+  activeBikes=context==='series'?results:results.sort((left,right)=>exact&&Number(exact.has(right))-Number(exact.has(left))||yearOrder(left,right))
+  continuous(main.querySelector('.cards'),activeBikes,index=>cardMarkup(index,photo(index,true,true),shortGroup(index),context))
 }
 function album(ids,profile){
   activeBikes=[]
@@ -524,7 +520,7 @@ function renderRoute(reset){
   })
   const result=searchMatches(matches,terms)
   const inSeries=series&&brand||!saved&&result.series&&result.ids.length>1
-  const lines=inSeries?seriesLines(result.ids.sort(yearOrder)):null
+  const lines=inSeries?seriesLines(orderSeries(result.ids)):null
   updateFacets(lines?.get(filters.line)||result.ids)
   const ids=result.ids.filter(index=>matchesFacets(index,filters))
   if(picker)return directory(ids)

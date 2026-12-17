@@ -193,6 +193,62 @@ function modelLine(index){
   if(brand==='Canyon bicycles')return name.match(/\b(CFR|CF SLX|CF SL|CF|AL)\b/i)?.[0].toUpperCase()
   if(brand==='Specialized')return name.match(/\b(S-Works|Pro|Expert|Comp|Sport|Elite)\b/i)?.[0]
 }
+const seriesTrims={
+  Giant:['ADVANCED SL','ADVANCED PRO','ADVANCED','COMPOSITE','SLR','SL'],
+  Trek:['SLR','SSL','SL','ALR','AL'],
+  'Canyon bicycles':['CFR','CF SLX','CF SL','CF','AL'],
+  BMC:['SLR01','SLR02','SLR','SLX','SL','ALR'],
+  Specialized:['S-WORKS','S-LEVEL','PRO','EXPERT','COMP','ELITE','SPORT'],
+  Cannondale:['LAB71','HI-MOD','CARBON','ALLOY']
+}
+const kitLevels=[
+  /\b(?:Dura[- ]?Ace|Red|Super Record|XTR|XX1?|XX SL)\b/i,
+  /\b(?:Ultegra|Force|Record|XT|X0[1]?|GRX 8\d\d)\b/i,
+  /\b(?:105|Rival|Chorus|SLX|GX|X9|X1|Eagle 90|Alfine|GRX 6\d\d)\b/i,
+  /\b(?:Tiagra|Apex|Centaur|Deore|NX|X7|Eagle 70|Advent X|GRX 4\d\d)\b/i,
+  /\b(?:Sora|Alivio|SX|X5|Cues|Nexus|Advent)\b/i,
+  /\b(?:Claris|Acera|X4|Essa|2300)\b/i,
+  /\bAltus\b/i,
+  /\bTourney\b/i
+]
+function seriesGrade(index){
+  const [,brand,series,name,,id]=records[index]
+  const kit=groupName(index)||regional[id]?.[2].find(([label])=>/^(后变速器|后拨|指拨)$/.test(label))?.[1]||
+    name.match(/\b(?:Dura[- ]?Ace|Ultegra|105|Tiagra|Claris|Sora|XTR|Deore(?: XT)?|SRAM (?:Red|Force|Rival|Apex|GX|XX1?))(?: (?:Di2|eTap|AXS))?\b/i)?.[0]||''
+  const level=kitLevels.findIndex(pattern=>pattern.test(kit))
+  const equipment=level<0?0:(kitLevels.length-level)*2+Number(/电变|Di2|AXS|eTap/i.test(kit))
+  const maker=brand==='Liv'?'Giant':brand
+  const trims=seriesTrims[maker]
+  let line=modelLine(index)?.toUpperCase()
+  let variant=0
+  if(maker==='Giant'){
+    const number=name.match(/\b(?:Advanced(?: SL| Pro)?|SLR?|Composite)(?: Disc)? (\d)\b/i)
+    if(number)variant=10-Number(number[1])
+  }else if(maker==='Trek'||maker==='Canyon bicycles'){
+    variant=Number(name.match(/\b(?:SLR?|ALR?|CF(?: SLX?)?|CFR) (\d(?:\.\d)?)\b/i)?.[1]||0)
+  }else if(maker==='Specialized'){
+    line=name.match(/\b(S-Works|S-Level|Pro|Expert|Comp|Elite|Sport)\b/i)?.[1].toUpperCase()
+  }else if(maker==='Cannondale'&&series==='SuperSix EVO'){
+    line=name.match(/\b(LAB71|Hi-MOD)\b/i)?.[1].toUpperCase()||'CARBON'
+    const number=name.match(/\b(?:EVO|Hi-MOD) (\d)\b/i)
+    if(number)variant=10-Number(number[1])
+  }else if(maker==='Xds'){
+    const number=Number(name.match(/^(?:X-LAB )?(?:AD|RS)(\d+)/i)?.[1]||0)
+    variant=number<10?number*100:number
+  }else if(maker==='Merida Bikes'&&/^(REACTO|SCULTURA)$/i.test(series)){
+    variant=/\bTEAM\b/i.test(name)?10000:Number(name.match(/\b\d{3,4}\b/)?.[0]||0)
+  }
+  const tier=trims?.indexOf(line)??-1
+  const trim=tier<0?0:trims.length-tier
+  return maker==='Xds'?[trim,variant,equipment]:[trim,equipment,variant]
+}
+function orderSeries(items){
+  const grades=new Map(items.map(index=>[index,seriesGrade(index)]))
+  return items.sort((left,right)=>{
+    const first=grades.get(left),second=grades.get(right)
+    return second[0]-first[0]||second[1]-first[1]||second[2]-first[2]||yearOrder(left,right)
+  })
+}
 function spanYears(items){
   const dates=items.map(index=>records[index][4]).filter(Boolean)
   if(!dates.length)return ''
@@ -218,6 +274,7 @@ function seriesLines(items){
       if(Math.max(...Array.from(lines.values(),group=>group.length))>items.length*.94)continue
       if(rest.length)lines.set('其他款',rest)
     }
+    if(label===modelYear)return new Map([...lines].sort((left,right)=>seriesYear(right[1])-seriesYear(left[1])))
     return lines
   }
   return new Map()

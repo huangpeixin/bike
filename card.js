@@ -96,7 +96,7 @@ function seriesMarkup(index,picture,count,year,alternates=[],inBrand=false){
     <span class="caption"><strong>${escapeText(series)}</strong><small>${year?year+' · ':''}${count} 款</small></span>
     </button></article>`
 }
-function cardMarkup(index,picture,newYear,group='',context=''){
+function cardMarkup(index,picture,group='',context=''){
   const [cat,brand,series,name,year,id,image,sport,kind,last]=records[index]
   const years=modelYear(index)
   const grouped=context==='series'
@@ -106,9 +106,9 @@ function cardMarkup(index,picture,newYear,group='',context=''){
     if(start>=0)title=(name.slice(0,start)+name.slice(start+series.length+1)).trim()||name
   }
   const short=title.replace(' - ',' ').replace('Shimano Dura-Ace','Dura-Ace')
-  return `${newYear&&grouped?`<h3 class="year-heading">${years}</h3>`:''}<article class="tone${cardTone(index)}${newYear?' new-year':''}"><button class="card" data-bike="${index}" aria-label="${escapeText(brand+' '+name+' '+years)}">
+  return `<article class="tone${cardTone(index)}"><button class="card" data-bike="${index}" aria-label="${escapeText(brand+' '+name+' '+years)}">
     ${context?'':`<span class="mark">${badge(brand)}</span>`}
     <span class="image">${picture}</span>
-    <span class="caption"><strong>${escapeText(short)}</strong><small>${grouped?'':years}${group?`<span class="kit">${escapeText(group)}</span>`:''}${spinBikes.has(index)?'<em>3D</em>':''}</small></span>
+    <span class="caption"><strong>${escapeText(short)}</strong><small>${years}${group?`<span class="kit">${escapeText(group)}</span>`:''}${spinBikes.has(index)?'<em>3D</em>':''}</small></span>
     </button></article>`
 }

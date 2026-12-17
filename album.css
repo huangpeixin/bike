@@ -132,9 +132,6 @@ article{padding:0}
 .cards>article:only-child:has([data-series]){grid-column:1/-1;width:min(100%,520px);margin:clamp(16px,6dvh,64px) auto 0}
 .cards>article:only-child [data-series] strong{font-size:24px;margin-top:10px}
 .cards>article:only-child [data-series] small{font-size:14px;margin-top:6px}
-.year-heading{grid-column:1/-1;display:flex;align-items:center;gap:14px;margin:8px 0 -3px;font:italic 800 21px Arial;font-variant-numeric:tabular-nums}
-.year-heading:after{content:"";flex:1;border-top:1px solid var(--line)}
-.cards .new-year{grid-column-start:1}
 .card{border:0;background:white;border-radius:0;text-align:center}
 .cards>article{border:1px solid #253c541c;border-radius:10px;padding:6px 3px 10px}
 .cards>article .card{border-radius:7px}
