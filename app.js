@@ -381,9 +381,11 @@ window.addEventListener('scroll',()=>{
 },{passive:true})
 const browseTools=document.createElement('section')
 const typeGrid=main.querySelector('.type-grid')
+const homeGallery=createHome(typeGrid)
 browseTools.className='browse-tools'
 const filterBar=header.querySelector('.filters')
 function placeBrowseTools(){
+  header.classList.toggle('gallery-header',route==='#home')
   if(header.dataset.mode!=='browse'){
     filterBar.insertBefore(brandButton,pageTitle)
     filterBar.append(sorting,refine)
@@ -400,17 +402,17 @@ function placeBrowseTools(){
   browseTools.lastElementChild.append(sorting,refine)
   main.prepend(browseTools)
   if(route==='#home'){
-    browseTools.firstElementChild.remove()
-    brandButton.innerHTML=`<span>${['Giant','Trek','Specialized','Merida Bikes'].map(badge).join('')}</span>全部品牌`
-    typeGrid.append(brandButton)
-    main.prepend(typeGrid)
+    homeGallery.querySelector('[data-home=brands] .brand-shortcuts')?.remove()
+    homeGallery.querySelector('[data-home=brands]').append(browseTools.firstElementChild)
+    browseTools.querySelector('h1').textContent='全部车系'
+    main.prepend(homeGallery)
   }
 }
 let tabSwipe
 document.addEventListener('touchstart',event=>{
   tabSwipe=null
   if(event.touches.length!==1||dialog.open||choices.open||sorting.open||window.visualViewport?.scale>1)return
-  if(!event.target.closest('main,#film-menu')||event.target.closest('details,.strip,.lines,.matching,.screen'))return
+  if(route==='#home'||!event.target.closest('main,#film-menu')||event.target.closest('details,.strip,.lines,.matching,.screen'))return
   const active=header.querySelector('[data-mode=browse] #types [aria-pressed=true],[data-mode=films] #film-menu a[aria-current=page]')
   if(!active)return
   const touch=event.touches[0]
@@ -695,6 +697,7 @@ async function completeAlbum(){
     regional=domestic
     Object.assign(aliases,names)
     ranked=popular(records.map((row,index)=>index))
+    homeGallery.querySelector('[data-era-compare]').disabled=false
     setTimeout(prepareSearch,100)
     if(route.startsWith('#films'))return
     const groups=route==='#home'&&albumSeries(ranked)

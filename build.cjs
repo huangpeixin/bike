@@ -177,6 +177,16 @@ async function build(){
       .webp({quality:82,alpha:false}).toFile(`${overviewDir}/${index}.webp`)
   }
   const ids=firstSeries.map(([index])=>index)
+  const {gallery,eras}=vm.runInNewContext(read('home.js')+'\n;({gallery:homeBikes,eras})')
+  for(const [early,recent] of eras){
+    if(rows[early][1]!==rows[recent][1]||rows[early][2]!==rows[recent][2]||!(rows[early][4]<rows[recent][4])){
+      throw Error(`新旧车系或年款不匹配 ${early} ${recent}`)
+    }
+  }
+  for(const index of gallery){
+    if(!rows[index]||!fs.existsSync(`small/${index}.webp`))throw Error(`首页车型缺少图片 ${index}`)
+    ids.push(index)
+  }
   const firstCards=Object.fromEntries(ids.map(index=>[index,rows[index]]))
   const articles=[]
   for(const [index,count,year] of firstSeries.slice(0,4)){
@@ -203,9 +213,9 @@ async function build(){
       if(rows[index]?.[0]!==cat||!fs.existsSync(`small/${index}.webp`))throw Error(`车型封面不匹配 ${name}`)
       return `<a href="#album?cat=${cat}"><span class="image"><img src="${overviewDir}/${index}.webp" width="240" height="144" alt="" decoding="async"></span>${name}</a>`
     }).join(''),
-    styles:compact(['style.css','album.css','films.css'],'css'),
+    styles:compact(['style.css','album.css','films.css','home.css'],'css'),
     attributes,
-    scripts:compact(['picks.js','assets.js','card.js','framing.js','film-selection.js','films.js','discovery.js','app.js','detail.js'],'js'),
+    scripts:compact(['picks.js','assets.js','card.js','framing.js','film-selection.js','films.js','discovery.js','home.js','app.js','detail.js'],'js'),
     firstCards:JSON.stringify(firstCards).replace(/</g,'\\u003c'),
     articles:articles.join(''),
     allYears:JSON.stringify([...years].sort((left,right)=>right-left))
